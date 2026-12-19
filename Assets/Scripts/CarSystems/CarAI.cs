@@ -383,6 +383,11 @@ namespace Assets.Scripts.CarSystems
             _attackTarget = target != null && target.Alive ? target : null;
         }
 
+        public bool HasLivingAttackTarget()
+        {
+            return _attackTarget != null && _attackTarget.Alive;
+        }
+
         public void SetTargetPath(FSMPath path, int targetSpeed)
         {
             _followTarget = null;

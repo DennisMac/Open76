@@ -99,7 +99,10 @@ namespace Assets.Scripts.CarSystems
 
         internal void StopFiring()
         {
-            _weaponAudio.Stop();
+            if (_weaponAudio != null)
+            {
+                _weaponAudio.Stop();
+            }
         }
 
         public void CycleWeapon()

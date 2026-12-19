@@ -516,9 +516,17 @@ namespace Assets.Scripts.Entities
                 AI.Navigate();
             }
 
-            if (!IsPlayer && WeaponsController != null && AI != null && AI.FighterInEngageRange() && (FireWeapons || AI.WantsFire))
+            if (!IsPlayer && WeaponsController != null)
             {
-                WeaponsController.Fire(FireWeapons ? 0 : -1);
+                bool firing = AI != null && AI.FighterInEngageRange() && AI.HasLivingAttackTarget() && (FireWeapons || AI.WantsFire);
+                if (firing)
+                {
+                    WeaponsController.Fire(FireWeapons ? 0 : -1);
+                }
+                else
+                {
+                    WeaponsController.StopFiring();
+                }
             }
         }
         
@@ -554,9 +562,19 @@ namespace Assets.Scripts.Entities
             Destroy(_engineLoopSound);
             Destroy(_engineStartSound);
 
-            Destroy(_carPhysics);
-            _carPhysics = null;
+            if (_carPhysics != null)
+            {
+                _carPhysics.Destroy();
+                Destroy(_carPhysics);
+                _carPhysics = null;
+            }
+
             AI = null;
+
+            if (WeaponsController != null)
+            {
+                WeaponsController.StopFiring();
+            }
 
             WeaponsController = null;
             SpecialsController = null;
