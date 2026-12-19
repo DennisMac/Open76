@@ -688,6 +688,72 @@ namespace Assets.Scripts.System
             RadioManager.Instance.QueueRadioMessage(soundName, endOfQueue, owner);
         }
 
+        private static Quaternion FacingAlongRoad(Transform car, Vector3 nodePos)
+        {
+            Vector3 currentForward = car.forward;
+            currentForward.y = 0f;
+            if (currentForward.sqrMagnitude < 0.01f)
+            {
+                currentForward = Vector3.forward;
+            }
+            else
+            {
+                currentForward.Normalize();
+            }
+
+            Quaternion fallback = Quaternion.LookRotation(currentForward, Vector3.up);
+            if (RoadManager.Instance == null)
+            {
+                return fallback;
+            }
+
+            // Path node order is only a placement marker. Short skip paths such as
+            // btaurus run backward along the road, so face the road in the direction
+            // the car was already traveling.
+            global::System.Collections.Generic.List<Road> roads = RoadManager.Instance.GetRoadsAroundPoint(nodePos);
+            float bestDistance = 40f;
+            Vector3 bestDirection = currentForward;
+            Vector2 point = new Vector2(nodePos.x, nodePos.z);
+            for (int roadIndex = 0; roadIndex < roads.Count; roadIndex++)
+            {
+                Road road = roads[roadIndex];
+                if (road.Segments == null || road.Segments.Length < 2)
+                {
+                    continue;
+                }
+
+                for (int i = 0; i < road.Segments.Length - 1; i++)
+                {
+                    Vector2 start = road.Segments[i];
+                    Vector2 end = road.Segments[i + 1];
+                    Vector2 segment = end - start;
+                    float lengthSq = segment.sqrMagnitude;
+                    if (lengthSq < 0.01f)
+                    {
+                        continue;
+                    }
+
+                    float t = Mathf.Clamp01(Vector2.Dot(point - start, segment) / lengthSq);
+                    float distance = Vector2.Distance(point, start + segment * t);
+                    if (distance >= bestDistance)
+                    {
+                        continue;
+                    }
+
+                    Vector3 direction = new Vector3(segment.x, 0f, segment.y).normalized;
+                    if (Vector3.Dot(direction, currentForward) < 0f)
+                    {
+                        direction = -direction;
+                    }
+
+                    bestDistance = distance;
+                    bestDirection = direction;
+                }
+            }
+
+            return Quaternion.LookRotation(bestDirection, Vector3.up);
+        }
+
         private void PlaceTeleportedEntity(FSMEntity entity, FSMPath path, Vector3 nodePos, int targetSpeed, string actionName, int entityIndex, StackMachine machine)
         {
             if (entity == null || entity.Object == null)
@@ -696,17 +762,7 @@ namespace Assets.Scripts.System
                 return;
             }
 
-            Quaternion rotation = entity.Object.transform.rotation;
-            if (path != null && path.Nodes != null && path.Nodes.Length > 1)
-            {
-                Vector3 nextPos = path.GetWorldPosition(1);
-                Vector3 direction = nextPos - nodePos;
-                direction.y = 0f;
-                if (direction.sqrMagnitude > 0.01f)
-                {
-                    rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-                }
-            }
+            Quaternion rotation = FacingAlongRoad(entity.Object.transform, nodePos);
 
             Car car = entity.Object.GetComponent<Car>();
             if (car != null)
