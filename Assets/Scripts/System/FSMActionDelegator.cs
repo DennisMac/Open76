@@ -338,17 +338,7 @@ namespace Assets.Scripts.System
 
                         Vector3 nodePos = path.GetWorldPosition(0);
                         nodePos.y = Utils.GroundHeightAtPoint(nodePos.x, nodePos.z) + height * 0.01f;
-                        entity.Object.transform.position = nodePos;
-
-                        Car car = entity.Object.GetComponent<Car>();
-                        if (car != null)
-                        {
-                            car.SetSpeed(targetSpeed);
-                            car.SetTargetPath(path, targetSpeed);
-                            break;
-                        }
-
-                        LogUnhandledEntity(actionName, entityIndex, entity, machine);
+                        PlaceTeleportedEntity(entity, path, nodePos, targetSpeed, actionName, entityIndex, machine);
                     }
                     break;
                 case "teleportOffset":
@@ -366,17 +356,7 @@ namespace Assets.Scripts.System
 
                         Vector3 nodePos = path.GetWorldPosition(0) + new Vector3(offsetX, 0, offsetZ);
                         nodePos.y = Utils.GroundHeightAtPoint(nodePos.x, nodePos.z) + height * 0.01f;
-                        entity.Object.transform.position = nodePos;
-
-                        Car car = entity.Object.GetComponent<Car>();
-                        if (car != null)
-                        {
-                            car.SetSpeed(targetSpeed);
-                            car.SetTargetPath(path, targetSpeed);
-                            break;
-                        }
-
-                        LogUnhandledEntity(actionName, entityIndex, entity, machine);
+                        PlaceTeleportedEntity(entity, path, nodePos, targetSpeed, actionName, entityIndex, machine);
                     }
                     break;
                 case "isArrived":
@@ -706,6 +686,38 @@ namespace Assets.Scripts.System
 
             string soundName = fsmRunner.FSM.SoundClipTable[soundId];
             RadioManager.Instance.QueueRadioMessage(soundName, endOfQueue, owner);
+        }
+
+        private void PlaceTeleportedEntity(FSMEntity entity, FSMPath path, Vector3 nodePos, int targetSpeed, string actionName, int entityIndex, StackMachine machine)
+        {
+            if (entity == null || entity.Object == null)
+            {
+                Debug.LogWarning("FSM action '" + actionName + "' missing entity " + entityIndex + " @ " + (machine.IP - 1));
+                return;
+            }
+
+            Quaternion rotation = entity.Object.transform.rotation;
+            if (path != null && path.Nodes != null && path.Nodes.Length > 1)
+            {
+                Vector3 nextPos = path.GetWorldPosition(1);
+                Vector3 direction = nextPos - nodePos;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.01f)
+                {
+                    rotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
+                }
+            }
+
+            Car car = entity.Object.GetComponent<Car>();
+            if (car != null)
+            {
+                car.TeleportTo(nodePos, rotation, targetSpeed);
+                car.SetTargetPath(path, targetSpeed);
+                return;
+            }
+
+            entity.Object.transform.SetPositionAndRotation(nodePos, rotation);
+            LogUnhandledEntity(actionName, entityIndex, entity, machine);
         }
 
         private static FSMEntity GetEntity(FSMRunner fsmRunner, int entityIndex)

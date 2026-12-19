@@ -489,6 +489,21 @@ namespace Assets.Scripts.Entities
             _rigidBody.linearVelocity = _transform.forward * targetSpeed;
         }
 
+        public void TeleportTo(Vector3 position, Quaternion rotation, int targetSpeed)
+        {
+            // Interpolated bodies can snap back if only the transform is moved.
+            RigidbodyInterpolation interpolation = _rigidBody.interpolation;
+            _rigidBody.interpolation = RigidbodyInterpolation.None;
+            _rigidBody.position = position;
+            _rigidBody.rotation = rotation;
+            _transform.SetPositionAndRotation(position, rotation);
+            _rigidBody.linearVelocity = rotation * Vector3.forward * targetSpeed;
+            _rigidBody.angularVelocity = Vector3.zero;
+            _rigidBody.interpolation = interpolation;
+            Physics.SyncTransforms();
+            Arrived = false;
+        }
+
         public bool AtFollowTarget()
         {
             if (AI != null)

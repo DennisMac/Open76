@@ -293,6 +293,7 @@ namespace Assets.Scripts.CarSystems
         {
             _followTarget = null;
             _attackTarget = null;
+            _controller.Arrived = false;
 
             // Ignore instruction if path is the current path.
             if (path == _currentPath)
