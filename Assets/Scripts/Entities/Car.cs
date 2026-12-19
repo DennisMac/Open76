@@ -516,7 +516,7 @@ namespace Assets.Scripts.Entities
                 AI.Navigate();
             }
 
-            if (!IsPlayer && WeaponsController != null && (FireWeapons || (AI != null && AI.WantsFire)))
+            if (!IsPlayer && WeaponsController != null && AI != null && AI.FighterInEngageRange() && (FireWeapons || AI.WantsFire))
             {
                 WeaponsController.Fire(FireWeapons ? 0 : -1);
             }

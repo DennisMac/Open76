@@ -517,6 +517,17 @@ namespace Assets.Scripts.CarSystems
             return null;
         }
 
+        public bool FighterInEngageRange()
+        {
+            Car player = FindPlayer();
+            if (player == null)
+            {
+                return false;
+            }
+
+            return FindNearestFighter(player.TeamId & 7, FighterEngageRange) != null;
+        }
+
         private Car FindNearestFighter(int playerTeam, float range)
         {
             Car best = null;

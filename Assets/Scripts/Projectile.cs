@@ -13,7 +13,10 @@ namespace Assets.Scripts
         private const float MaxLifeTime = 10.0f;
         private const float TracerLength = 12.0f;
 
+        private const float HitRadius = 0.08f;
+
         private float _lifeTime;
+        private bool _spent;
         private TrailRenderer _trail;
         private static Material _trailMaterial;
 
@@ -30,6 +33,9 @@ namespace Assets.Scripts
 
         private void OnEnable()
         {
+            _spent = false;
+            _lifeTime = 0f;
+
             if (_trail == null)
             {
                 return;
@@ -48,13 +54,16 @@ namespace Assets.Scripts
         {
             float dt = Time.deltaTime;
 
+            Vector3 from = transform.position;
             if (Velocity > 0.0f)
             {
                 transform.Translate(Vector3.forward * Velocity * dt, Space.Self);
             }
 
+            SweepHit(from, transform.position);
+
             _lifeTime += dt;
-            if (_lifeTime > MaxLifeTime)
+            if (!_spent && _lifeTime > MaxLifeTime)
             {
                 Destroy(gameObject);
             }
@@ -62,16 +71,65 @@ namespace Assets.Scripts
 
         private void OnTriggerEnter(Collider other)
         {
-            WorldEntity entity = other.GetComponentInParent<WorldEntity>();
-            if (entity != null)
+            TryHit(other, transform.position, -transform.forward);
+        }
+
+        private void SweepHit(Vector3 from, Vector3 to)
+        {
+            if (_spent)
             {
-                Transform entityTransform = entity.transform;
-                if (entityTransform == Owner)
+                return;
+            }
+
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            if (distance < 0.001f)
+            {
+                return;
+            }
+
+            Vector3 direction = delta / distance;
+            RaycastHit[] hits = Physics.SphereCastAll(from, HitRadius, direction, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            int bestIndex = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < hits.Length; ++i)
+            {
+                Collider hitCollider = hits[i].collider;
+                if (hitCollider == null || IsOwnerCollider(hitCollider))
                 {
-                    return;
+                    continue;
                 }
 
-                Vector3 hitNormal = (entityTransform.position - transform.position).normalized;
+                if (hits[i].distance < bestDistance)
+                {
+                    bestDistance = hits[i].distance;
+                    bestIndex = i;
+                }
+            }
+
+            if (bestIndex >= 0)
+            {
+                TryHit(hits[bestIndex].collider, hits[bestIndex].point, hits[bestIndex].normal);
+            }
+        }
+
+        private void TryHit(Collider other, Vector3 hitPoint, Vector3 hitNormal)
+        {
+            if (_spent || other == null || IsOwnerCollider(other))
+            {
+                return;
+            }
+
+            _spent = true;
+
+            WorldEntity entity = other.GetComponentInParent<WorldEntity>();
+            if (entity != null && CanDamage(entity))
+            {
+                if (hitNormal.sqrMagnitude < 0.001f)
+                {
+                    hitNormal = (entity.transform.position - hitPoint).normalized;
+                }
+
                 Car victim = entity as Car;
                 if (victim != null)
                 {
@@ -84,6 +142,28 @@ namespace Assets.Scripts
 
             // TODO: Spawn impact sprite.
             Destroy(gameObject);
+        }
+
+        private bool CanDamage(WorldEntity entity)
+        {
+            Car attacker = Owner != null ? Owner.GetComponent<Car>() : null;
+            if (attacker == null || attacker.IsPlayer || attacker.AI == null)
+            {
+                return true;
+            }
+
+            return attacker.AI.FighterInEngageRange();
+        }
+
+        private bool IsOwnerCollider(Collider other)
+        {
+            if (Owner == null)
+            {
+                return false;
+            }
+
+            Transform hitTransform = other.transform;
+            return hitTransform == Owner || hitTransform.IsChildOf(Owner);
         }
 
         private void ConfigureTrail()
