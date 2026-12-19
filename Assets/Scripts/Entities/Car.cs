@@ -723,6 +723,11 @@ namespace Assets.Scripts.Entities
 
         public void SetSpeed(int targetSpeed)
         {
+            if (_rigidBody == null || _rigidBody.isKinematic)
+            {
+                return;
+            }
+
             _rigidBody.linearVelocity = _transform.forward * targetSpeed;
         }
 
@@ -752,8 +757,12 @@ namespace Assets.Scripts.Entities
                 }
             }
 
-            _rigidBody.linearVelocity = Vector3.zero;
-            _rigidBody.angularVelocity = Vector3.zero;
+            if (!_rigidBody.isKinematic)
+            {
+                _rigidBody.linearVelocity = Vector3.zero;
+                _rigidBody.angularVelocity = Vector3.zero;
+            }
+
             _rigidBody.detectCollisions = false;
             _rigidBody.interpolation = RigidbodyInterpolation.None;
             _rigidBody.isKinematic = true;

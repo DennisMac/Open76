@@ -165,6 +165,11 @@ namespace Assets.Scripts.CarSystems
             {
                 return;
             }
+
+            if (_rigidbody == null || _rigidbody.isKinematic)
+            {
+                return;
+            }
 			
 			int groundedWheels = 0;
             for (int i = 0; i < FrontWheels.Length; ++i)
