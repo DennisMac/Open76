@@ -6,28 +6,33 @@ namespace Assets.Scripts.System
 {
     public class DebugTimeControl : MonoBehaviour
     {
-        private static readonly float[] PowerScales = { 1f, 2f, 3f, 4f, 6f, 8f };
+        private static readonly float[] PowerScales = BuildPowerScales();
+        private const float OverlayHoldSeconds = 1.25f;
+        private const float OverlayFadeSeconds = 0.75f;
 
         private float _powerScale = 1f;
         private float _baseEngineForce = 1000f;
         private CarPhysics _playerPhysics;
+        private string _overlayText;
+        private float _overlayAge;
+        private GUIStyle _overlayStyle;
 
         private void Update()
         {
             if (Input.GetKeyDown(KeyCode.Equals) || Input.GetKeyDown(KeyCode.KeypadPlus))
             {
                 GameplayTime.Step(1);
-                Debug.Log("Gameplay time scale: " + GameplayTime.Scale + "x");
+                ShowTimeScale();
             }
             else if (Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus))
             {
                 GameplayTime.Step(-1);
-                Debug.Log("Gameplay time scale: " + GameplayTime.Scale + "x");
+                ShowTimeScale();
             }
             else if (Input.GetKeyDown(KeyCode.Backspace))
             {
                 GameplayTime.SetScale(1f);
-                Debug.Log("Gameplay time scale: 1x");
+                ShowTimeScale();
             }
 
             if (Input.GetKeyDown(KeyCode.RightBracket))
@@ -45,19 +50,73 @@ namespace Assets.Scripts.System
             }
 
             ApplyPower(false);
+
+            if (!string.IsNullOrEmpty(_overlayText))
+            {
+                _overlayAge += Time.unscaledDeltaTime;
+            }
         }
 
         private void OnGUI()
         {
-            if (!Mathf.Approximately(GameplayTime.Scale, 1f))
+            if (string.IsNullOrEmpty(_overlayText))
             {
-                GUI.Label(new Rect(12f, 12f, 220f, 24f), "Time scale " + GameplayTime.Scale + "x");
+                return;
             }
 
-            if (!Mathf.Approximately(_powerScale, 1f))
+            float fadeStart = OverlayHoldSeconds;
+            float fadeEnd = OverlayHoldSeconds + OverlayFadeSeconds;
+            if (_overlayAge >= fadeEnd)
             {
-                GUI.Label(new Rect(12f, 32f, 220f, 24f), "Player power " + _powerScale + "x");
+                _overlayText = null;
+                return;
             }
+
+            float alpha = 1f;
+            if (_overlayAge > fadeStart)
+            {
+                alpha = 1f - ((_overlayAge - fadeStart) / OverlayFadeSeconds);
+            }
+
+            if (_overlayStyle == null)
+            {
+                _overlayStyle = new GUIStyle(GUI.skin.label);
+                _overlayStyle.fontSize = 22;
+                _overlayStyle.fontStyle = FontStyle.Bold;
+                _overlayStyle.alignment = TextAnchor.UpperLeft;
+            }
+
+            Color previous = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.Label(new Rect(16f, 16f, 360f, 32f), _overlayText, _overlayStyle);
+            GUI.color = previous;
+        }
+
+        private void ShowOverlay(string text)
+        {
+            _overlayText = text;
+            _overlayAge = 0f;
+        }
+
+        private void ShowTimeScale()
+        {
+            Debug.Log("Gameplay time scale: " + GameplayTime.Scale + "x");
+            ShowOverlay("Time scale " + GameplayTime.Scale + "x");
+        }
+
+        private static float[] BuildPowerScales()
+        {
+            const float minScale = 1f;
+            const float maxScale = 8f;
+            const float step = 0.25f;
+            int count = Mathf.RoundToInt((maxScale - minScale) / step) + 1;
+            float[] scales = new float[count];
+            for (int i = 0; i < count; ++i)
+            {
+                scales[i] = minScale + (i * step);
+            }
+
+            return scales;
         }
 
         private void StepPower(int direction)
@@ -85,6 +144,7 @@ namespace Assets.Scripts.System
                 if (logResult)
                 {
                     Debug.Log("Player power: player vehicle is not ready yet.");
+                    ShowOverlay("Player power: vehicle not ready");
                 }
 
                 return;
@@ -100,6 +160,7 @@ namespace Assets.Scripts.System
             if (logResult)
             {
                 Debug.Log("Player power: " + _powerScale + "x (EngineForce " + physics.EngineForce + ")");
+                ShowOverlay("Player power " + _powerScale.ToString("0.00") + "x");
             }
         }
 
