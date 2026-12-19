@@ -96,8 +96,8 @@ namespace Assets.Scripts.System.Fileparsers
                     vcf.Specials.Add((SpecialType)br.ReadInt32());
                 }
 
-                br.FindNext("WEPN");
                 vcf.Weapons = new List<VcfWeapon>();
+                if (br.TryFindNext("WEPN") || (br.Current != null && br.Current.Name == "WEPN"))
                 while (br.Current != null && br.Current.Name != "EXIT")
                 {
                     VcfWeapon vcfWeapon = new VcfWeapon

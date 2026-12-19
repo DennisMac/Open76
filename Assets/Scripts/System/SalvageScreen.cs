@@ -17,7 +17,16 @@ namespace Assets.Scripts.System
         private RectTransform _inventoryRoot;
         private Text _status;
 
+        private string _missionFile;
+        private string _resumeMission;
+        private bool _saving;
+
         public static IEnumerator Show()
+        {
+            yield return Show(null, null);
+        }
+
+        public static IEnumerator Show(string missionFile, string resumeMission)
         {
             if (_instance != null)
             {
@@ -35,12 +44,14 @@ namespace Assets.Scripts.System
             canvasObject.AddComponent<GraphicRaycaster>();
 
             SalvageScreen screen = canvasObject.AddComponent<SalvageScreen>();
+            screen._missionFile = missionFile;
+            screen._resumeMission = resumeMission;
             screen.Build();
             GameplayTime.Pause();
 
             while (!screen._accepted)
             {
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
+                if (!screen._saving && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)))
                 {
                     screen.Accept();
                 }
@@ -115,8 +126,8 @@ namespace Assets.Scripts.System
             GameObject buttonObject = new GameObject("Accept", typeof(RectTransform));
             buttonObject.transform.SetParent(transform, false);
             RectTransform buttonTransform = buttonObject.GetComponent<RectTransform>();
-            buttonTransform.anchorMin = new Vector2(0.5f, 0.05f);
-            buttonTransform.anchorMax = new Vector2(0.5f, 0.05f);
+            buttonTransform.anchorMin = new Vector2(0.38f, 0.05f);
+            buttonTransform.anchorMax = new Vector2(0.38f, 0.05f);
             buttonTransform.sizeDelta = new Vector2(180f, 28f);
             Image buttonImage = buttonObject.AddComponent<Image>();
             buttonImage.color = new Color(0.2f, 0.18f, 0.12f, 0.95f);
@@ -124,6 +135,17 @@ namespace Assets.Scripts.System
             button.onClick.AddListener(Accept);
             Text buttonText = CreateChildText(buttonObject.transform, "Accept salvage", 14, TextAnchor.MiddleCenter);
             Stretch(buttonText.rectTransform);
+
+            GameObject saveObject = new GameObject("SaveBookmark", typeof(RectTransform));
+            saveObject.transform.SetParent(transform, false);
+            RectTransform saveTransform = saveObject.GetComponent<RectTransform>();
+            saveTransform.anchorMin = new Vector2(0.68f, 0.05f);
+            saveTransform.anchorMax = new Vector2(0.68f, 0.05f);
+            saveTransform.sizeDelta = new Vector2(180f, 28f);
+            saveObject.AddComponent<Image>().color = new Color(0.2f, 0.18f, 0.12f, 0.95f);
+            saveObject.AddComponent<Button>().onClick.AddListener(SaveBookmark);
+            Text saveText = CreateChildText(saveObject.transform, "Save Bookmark", 14, TextAnchor.MiddleCenter);
+            Stretch(saveText.rectTransform);
 
             Refresh();
         }
@@ -169,6 +191,28 @@ namespace Assets.Scripts.System
         {
             SalvageInventory.AcceptRemaining();
             _accepted = true;
+        }
+
+        private void SaveBookmark()
+        {
+            if (_saving)
+            {
+                return;
+            }
+
+            StartCoroutine(SaveBookmarkRoutine());
+        }
+
+        private IEnumerator SaveBookmarkRoutine()
+        {
+            _saving = true;
+            yield return BookmarkScreen.ShowSave(_missionFile, _resumeMission);
+            if (_status != null)
+            {
+                _status.text = "Bookmark saved.";
+            }
+
+            _saving = false;
         }
 
         private void AddRow(RectTransform parent, SalvagePart part, string mark, UnityEngine.Events.UnityAction onClick)

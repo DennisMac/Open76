@@ -201,6 +201,7 @@ namespace Assets.Scripts.Menus
         {
             PlayerCarState.Clear();
             SalvageInventory.Clear();
+            TripGarage.Clear();
             StartCoroutine(LevelLoader.Instance.LoadLevel("a01.msn"));
         }
 
@@ -208,7 +209,28 @@ namespace Assets.Scripts.Menus
         {
             PlayerCarState.Clear();
             SalvageInventory.Clear();
+            TripGarage.Clear();
             StartCoroutine(LevelLoader.Instance.LoadLevel("t01.msn"));
+        }
+
+        private void OnLoadBookmark()
+        {
+            StartCoroutine(LoadBookmarkRoutine());
+        }
+
+        private IEnumerator LoadBookmarkRoutine()
+        {
+            BookmarkData loaded = null;
+            yield return BookmarkScreen.ShowLoad(delegate(BookmarkData data) { loaded = data; });
+            if (loaded == null)
+            {
+                yield break;
+            }
+
+            TripGarage.RestoreBookmark(loaded);
+            yield return GarageScreen.Show(loaded.missionFile, loaded.resumeMission);
+            Game.Instance.LevelName = loaded.resumeMission;
+            yield return LevelLoader.Instance.LoadLevel(loaded.resumeMission);
         }
 
         private void OnButtonActivated()
@@ -286,7 +308,7 @@ namespace Assets.Scripts.Menus
 
             AddButton(Images.Training_Normal, Images.Training_Highlight, Images.Training_SubText, 100, 350, OnTraining).transform.SetParent(_tripSubButtons.transform);
             AddButton(Images.NewTrip_Normal, Images.NewTrip_Highlight, Images.NewTrip_SubText, 170, 350, OnNewTrip).transform.SetParent(_tripSubButtons.transform);
-            AddButton(Images.LoadBookmark_Normal, Images.LoadBookmark_Highlight, Images.LoadBookmark_SubText, 265, 350, null).transform.SetParent(_tripSubButtons.transform);
+            AddButton(Images.LoadBookmark_Normal, Images.LoadBookmark_Highlight, Images.LoadBookmark_SubText, 265, 350, OnLoadBookmark).transform.SetParent(_tripSubButtons.transform);
 
             _meleeSubButtons = new GameObject("Melee Buttons");
             RectTransform meleeRectTransform = _meleeSubButtons.AddComponent<RectTransform>();

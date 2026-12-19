@@ -32,6 +32,21 @@ namespace Assets.Scripts.System
             _missionStart = null;
         }
 
+        public static void SetPending(PlayerCarState state)
+        {
+            _pending = Clone(state);
+        }
+
+        public static PlayerCarState CopyPending()
+        {
+            return Clone(_pending);
+        }
+
+        public static PlayerCarState CopyMissionStart()
+        {
+            return Clone(_missionStart);
+        }
+
         public static void CaptureMissionStart(Car car)
         {
             _missionStart = Capture(car);

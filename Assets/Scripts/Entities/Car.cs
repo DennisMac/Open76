@@ -487,17 +487,37 @@ namespace Assets.Scripts.Entities
 
             if (WeaponsController != null && state.WeaponAmmo != null)
             {
+                bool[] used = new bool[WeaponsController.WeaponCount];
                 int count = Mathf.Min(state.WeaponAmmo.Length, WeaponsController.WeaponCount);
                 for (int i = 0; i < count; ++i)
                 {
-                    if (state.WeaponFiles != null && i < state.WeaponFiles.Length &&
-                        !string.Equals(state.WeaponFiles[i], WeaponsController.GetWeaponFile(i), StringComparison.OrdinalIgnoreCase))
+                    int target = i;
+                    if (state.WeaponFiles != null && i < state.WeaponFiles.Length && !string.IsNullOrEmpty(state.WeaponFiles[i]))
+                    {
+                        target = -1;
+                        for (int w = 0; w < WeaponsController.WeaponCount; ++w)
+                        {
+                            if (used[w])
+                            {
+                                continue;
+                            }
+
+                            if (string.Equals(state.WeaponFiles[i], WeaponsController.GetWeaponFile(w), StringComparison.OrdinalIgnoreCase))
+                            {
+                                target = w;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (target < 0 || target >= WeaponsController.WeaponCount || used[target])
                     {
                         continue;
                     }
 
-                    int health = state.WeaponHealth != null && i < state.WeaponHealth.Length ? state.WeaponHealth[i] : WeaponsController.GetHealth(i);
-                    WeaponsController.SetWeaponState(i, state.WeaponAmmo[i], health);
+                    used[target] = true;
+                    int health = state.WeaponHealth != null && i < state.WeaponHealth.Length ? state.WeaponHealth[i] : WeaponsController.GetHealth(target);
+                    WeaponsController.SetWeaponState(target, state.WeaponAmmo[i], health);
                 }
             }
 

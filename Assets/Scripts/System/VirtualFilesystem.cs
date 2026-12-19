@@ -240,6 +240,13 @@ namespace Assets.Scripts.System
                 replacementFilePath = Path.Combine(Path.Combine(_game.GamePath, "ADDON"), filename);
             }
 
+            string open76FilePath = Path.Combine(Path.Combine(Application.persistentDataPath, "Open76"), filename);
+            if (File.Exists(open76FilePath))
+            {
+                byte[] open76Data = File.ReadAllBytes(open76FilePath);
+                return new FastBinaryReader(open76Data);
+            }
+
             if (File.Exists(replacementFilePath))
             {
                 byte[] data = File.ReadAllBytes(replacementFilePath);

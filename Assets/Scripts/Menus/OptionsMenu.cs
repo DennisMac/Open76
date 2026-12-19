@@ -34,6 +34,7 @@ namespace Assets.Scripts.Menus
         {
             PlayerCarState.Clear();
             SalvageInventory.Clear();
+            TripGarage.Clear();
             MissionFlow.LeaveLevel();
             Game.Instance.LevelName = null;
             SceneManager.LoadScene("MainMenu");

@@ -329,6 +329,7 @@ namespace Assets.Scripts.System
             }
 
             SalvageInventory.BeginMission(msnFilename);
+            TripGarage.BeginMission();
 
             MissionFlow missionFlow = Object.FindFirstObjectByType<MissionFlow>();
             if (missionFlow != null)

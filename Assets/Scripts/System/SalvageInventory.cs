@@ -317,6 +317,84 @@ namespace Assets.Scripts.System
             Field.Clear();
         }
 
+        public static SalvagePart CreatePart(string key, int health)
+        {
+            return MakePart(key, health, false, false);
+        }
+
+        public static SalvagePart ClonePart(SalvagePart part)
+        {
+            if (part == null)
+            {
+                return null;
+            }
+
+            SalvagePart clone = new SalvagePart();
+            clone.Key = part.Key;
+            clone.DisplayName = part.DisplayName;
+            clone.Kind = part.Kind;
+            clone.Health = part.Health;
+            clone.MaxHealth = part.MaxHealth;
+            clone.RandomCondition = part.RandomCondition;
+            clone.FromCar = part.FromCar;
+            return clone;
+        }
+
+        public static List<SalvagePart> CopyVan()
+        {
+            return CloneList(Van);
+        }
+
+        public static List<SalvagePart> CopyParts(IList<SalvagePart> parts)
+        {
+            List<SalvagePart> copy = new List<SalvagePart>();
+            if (parts == null)
+            {
+                return copy;
+            }
+
+            for (int i = 0; i < parts.Count; ++i)
+            {
+                copy.Add(ClonePart(parts[i]));
+            }
+
+            return copy;
+        }
+
+        public static void ReplaceVan(IList<SalvagePart> parts)
+        {
+            Van.Clear();
+            if (parts == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < parts.Count; ++i)
+            {
+                Van.Add(ClonePart(parts[i]));
+            }
+        }
+
+        public static void AddVanPart(SalvagePart part)
+        {
+            if (part != null)
+            {
+                Van.Add(part);
+            }
+        }
+
+        public static SalvagePart TakeVanPart(int index)
+        {
+            if (index < 0 || index >= Van.Count)
+            {
+                return null;
+            }
+
+            SalvagePart part = Van[index];
+            Van.RemoveAt(index);
+            return part;
+        }
+
         public static List<SalvagePart> DescribeCar(Car car)
         {
             List<SalvagePart> parts = new List<SalvagePart>();

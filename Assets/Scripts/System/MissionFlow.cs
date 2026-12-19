@@ -1,6 +1,7 @@
 using System.Collections;
 using Assets.Scripts.Camera;
 using Assets.Scripts.CarSystems.Ui;
+using Assets.Scripts.Entities;
 using Assets.Scripts.System.Fileparsers;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -118,28 +119,47 @@ namespace Assets.Scripts.System
 
             yield return MissionMovie.Play(_outroMovie);
 
+            string nextMission = TripCampaign.NextMission(_missionFile);
+            string resumeMission = string.IsNullOrEmpty(nextMission) ? _missionFile : nextMission;
+
+            if (TripCampaign.IsTripMission(_missionFile))
+            {
+                TripGarage.CompleteRepairs();
+            }
+
             if (SalvageInventory.ShowsSalvageScreen(_missionFile))
             {
                 SalvageInventory.PrepareOffer(_missionFile);
-                yield return SalvageScreen.Show();
+                yield return SalvageScreen.Show(_missionFile, resumeMission);
             }
             else
             {
                 SalvageInventory.PrepareOffer(_missionFile);
             }
 
-            string nextMission = TripCampaign.NextMission(_missionFile);
+            if (TripCampaign.IsTripMission(_missionFile))
+            {
+                Car player = PlayerCarState.FindPlayerCar();
+                TripGarage.OpenFromCar(player);
+                yield return GarageScreen.Show(_missionFile, resumeMission);
+            }
+
             if (!string.IsNullOrEmpty(nextMission))
             {
-                PlayerCarState.CaptureForNextMission(PlayerCarState.FindPlayerCar());
+                if (!TripCampaign.IsTripMission(_missionFile))
+                {
+                    PlayerCarState.CaptureForNextMission(PlayerCarState.FindPlayerCar());
+                }
+
                 yield return LoadMission(nextMission);
                 yield break;
             }
 
             PlayerCarState.Clear();
             SalvageInventory.Clear();
+            TripGarage.Clear();
 
-            yield return ReturnToMenu();
+            yield return LeaveToMenu();
         }
 
         private IEnumerator RetryMission()
@@ -148,6 +168,7 @@ namespace Assets.Scripts.System
             BlocksInput = true;
             PlayerCarState.PrepareRetry();
             SalvageInventory.PrepareRetry();
+            TripGarage.PrepareRetry();
             yield return LoadMission(_missionFile);
         }
 
@@ -159,9 +180,15 @@ namespace Assets.Scripts.System
             }
 
             _finishing = true;
+            yield return LeaveToMenu();
+        }
+
+        private IEnumerator LeaveToMenu()
+        {
             BlocksInput = true;
             PlayerCarState.Clear();
             SalvageInventory.Clear();
+            TripGarage.Clear();
             LeaveLevel();
             Game.Instance.LevelName = null;
             SceneManager.LoadScene("MainMenu");
