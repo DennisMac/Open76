@@ -49,7 +49,15 @@ namespace Assets.Scripts.System
                 ApplyPower(true);
             }
 
+            if (Input.GetKeyDown(KeyCode.F8))
+            {
+                string skipResult = MissionDebugSkip.SkipCurrentObjective();
+                Debug.Log("Mission skip: " + skipResult);
+                ShowOverlay(skipResult);
+            }
+
             ApplyPower(false);
+            MissionDebugSkip.Tick();
 
             if (!string.IsNullOrEmpty(_overlayText))
             {
@@ -88,7 +96,7 @@ namespace Assets.Scripts.System
 
             Color previous = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.Label(new Rect(16f, 16f, 360f, 32f), _overlayText, _overlayStyle);
+            GUI.Label(new Rect(16f, 16f, 520f, 32f), _overlayText, _overlayStyle);
             GUI.color = previous;
         }
 
