@@ -40,10 +40,11 @@ namespace Assets.Scripts.System
             imageObject.transform.SetParent(canvasObject.transform, false);
             RawImage image = imageObject.AddComponent<RawImage>();
             RectTransform imageTransform = image.rectTransform;
-            imageTransform.anchorMin = new Vector2(0.5f, 0.5f);
-            imageTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            imageTransform.anchorMin = Vector2.zero;
+            imageTransform.anchorMax = Vector2.one;
             imageTransform.pivot = new Vector2(0.5f, 0.5f);
-            imageTransform.sizeDelta = new Vector2(Screen.width, Screen.height);
+            imageTransform.anchoredPosition = Vector2.zero;
+            imageTransform.sizeDelta = Vector2.zero;
 
             using (VideoPlayer videoPlayer = new VideoPlayer(movieName))
             {
