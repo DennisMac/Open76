@@ -111,8 +111,8 @@ namespace Assets.Scripts.CarSystems
                 _car.SpecialsController.Fire(2);
             }
 
-            // Start / Stop engine.
-            if (Input.GetKeyDown(KeyCode.S))
+            // Start / Stop engine. S is the brake.
+            if (Input.GetKeyDown(KeyCode.I))
             {
                 _car.ToggleEngine();
             }
