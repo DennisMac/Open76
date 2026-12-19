@@ -320,6 +320,7 @@ namespace Assets.Scripts.System
             }
 
             GameObject partObj = ImportGeo(geoFilename, null, _3DObjectPrefab, 0);
+            partObj.name = sdfPart.Name;
             partObj.transform.parent = parent;
             partObj.transform.localPosition = sdfPart.Position;
             partObj.transform.localRotation = Quaternion.identity;

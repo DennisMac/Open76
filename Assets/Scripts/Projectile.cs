@@ -137,7 +137,15 @@ namespace Assets.Scripts
                     victim.NoteHit(attacker);
                 }
 
-                entity.ApplyDamage(DamageType.Projectile, hitNormal, (int)Damage);
+                Building building = entity as Building;
+                if (building != null)
+                {
+                    building.ApplyHit(other.transform, hitNormal, (int)Damage);
+                }
+                else
+                {
+                    entity.ApplyDamage(DamageType.Projectile, hitNormal, (int)Damage);
+                }
             }
 
             // TODO: Spawn impact sprite.

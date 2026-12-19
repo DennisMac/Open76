@@ -21,6 +21,9 @@ namespace Assets.Scripts.System.Fileparsers
         public Vector3 Right { get; set; }
         public Vector3 Up { get; set; }
         public Vector3 Forward { get; set; }
+        public uint ClassId { get; set; }
+        public uint Flags { get; set; }
+        public int Health { get; set; }
     }
 
     public class SdfObjectParser
@@ -68,7 +71,11 @@ namespace Assets.Scripts.System.Fileparsers
                     sdfPart.Forward = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                     sdfPart.Position = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                     sdfPart.ParentName = br.ReadCString(8);
-                    br.Position += 56;
+                    br.Position += 28; // bounds centre, radius, half extents
+                    sdfPart.ClassId = br.ReadUInt32();
+                    sdfPart.Flags = br.ReadUInt32();
+                    sdfPart.Health = br.ReadInt32();
+                    br.Position += 16; // class parameters
 
                     sdf.Parts[i] = sdfPart;
                 }
