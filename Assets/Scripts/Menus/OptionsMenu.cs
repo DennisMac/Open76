@@ -32,6 +32,7 @@ namespace Assets.Scripts.Menus
 
         private void AbortMission()
         {
+            PlayerCarState.Clear();
             MissionFlow.LeaveLevel();
             Game.Instance.LevelName = null;
             SceneManager.LoadScene("MainMenu");

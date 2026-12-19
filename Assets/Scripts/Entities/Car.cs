@@ -56,6 +56,7 @@ namespace Assets.Scripts.Entities
         public bool Arrived { get; set; }
         public Vdf Vdf { get; private set; }
         public Vcf Vcf { get; private set; }
+        public string VcfFilename { get; set; }
 
         public override bool Alive
         {
@@ -428,6 +429,76 @@ namespace Assets.Scripts.Entities
             Transform firstPersonTransform = _transform.Find("Chassis/FirstPerson");
             WeaponsController = new WeaponsController(this, Vcf, firstPersonTransform);
             SpecialsController = new SpecialsController(Vcf, firstPersonTransform);
+            PlayerCarState.ApplyPending(this);
+        }
+
+        public int[] CopyHitPoints()
+        {
+            return _vehicleHitPoints == null ? null : (int[])_vehicleHitPoints.Clone();
+        }
+
+        public int[] CopyStartHitPoints()
+        {
+            return _vehicleStartHitPoints == null ? null : (int[])_vehicleStartHitPoints.Clone();
+        }
+
+        public void ApplyCarriedState(PlayerCarState state)
+        {
+            if (state == null || _vehicleHitPoints == null)
+            {
+                return;
+            }
+
+            if (state.HitPoints != null)
+            {
+                int count = Mathf.Min(state.HitPoints.Length, _vehicleHitPoints.Length);
+                for (int i = 0; i < count; ++i)
+                {
+                    int value = state.HitPoints[i];
+                    if (_vehicleStartHitPoints != null && i < _vehicleStartHitPoints.Length)
+                    {
+                        value = Mathf.Clamp(value, 0, _vehicleStartHitPoints[i]);
+                    }
+
+                    _vehicleHitPoints[i] = value;
+                }
+
+                SetHealthGroup(GetHealthGroup(SystemType.Vehicle));
+                if (SystemsPanel != null)
+                {
+                    for (int i = (int)SystemType.Engine; i < (int)SystemType.TotalSystems; ++i)
+                    {
+                        SystemType system = (SystemType)i;
+                        SystemsPanel.SetSystemHealthGroup(system, GetHealthGroup(system), true);
+                    }
+                }
+            }
+
+            if (WeaponsController != null && state.WeaponAmmo != null)
+            {
+                int count = Mathf.Min(state.WeaponAmmo.Length, WeaponsController.WeaponCount);
+                for (int i = 0; i < count; ++i)
+                {
+                    if (state.WeaponFiles != null && i < state.WeaponFiles.Length &&
+                        !string.Equals(state.WeaponFiles[i], WeaponsController.GetWeaponFile(i), StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    int health = state.WeaponHealth != null && i < state.WeaponHealth.Length ? state.WeaponHealth[i] : WeaponsController.GetHealth(i);
+                    WeaponsController.SetWeaponState(i, state.WeaponAmmo[i], health);
+                }
+            }
+
+            if (SpecialsController != null && state.SpecialAmmo != null)
+            {
+                int count = Mathf.Min(state.SpecialAmmo.Length, SpecialsController.SpecialCount);
+                for (int i = 0; i < count; ++i)
+                {
+                    int health = state.SpecialHealth != null && i < state.SpecialHealth.Length ? state.SpecialHealth[i] : SpecialsController.GetHealth(i);
+                    SpecialsController.SetSpecialState(i, state.SpecialAmmo[i], health);
+                }
+            }
         }
 
         public void InitPanels()

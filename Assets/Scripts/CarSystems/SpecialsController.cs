@@ -47,6 +47,37 @@ namespace Assets.Scripts.CarSystems
             }
         }
 
+        public int SpecialCount
+        {
+            get { return _specials.Length; }
+        }
+
+        public int GetAmmo(int index)
+        {
+            return index >= 0 && index < _specials.Length ? _specials[index].Ammo : 0;
+        }
+
+        public int GetHealth(int index)
+        {
+            return index >= 0 && index < _specials.Length ? _specials[index].Health : 0;
+        }
+
+        public void SetSpecialState(int index, int ammo, int health)
+        {
+            if (index < 0 || index >= _specials.Length)
+            {
+                return;
+            }
+
+            Special special = _specials[index];
+            special.Ammo = ammo < 0 ? 0 : ammo;
+            special.Health = health < 0 ? 0 : health;
+            if (_panel != null)
+            {
+                _panel.SetSpecialAmmoCount(index, special.Ammo);
+            }
+        }
+
         public void CycleSpecial()
         {
             if (_specials.Length < 2)

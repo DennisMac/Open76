@@ -199,11 +199,13 @@ namespace Assets.Scripts.Menus
 
         private void OnTraining()
         {
+            PlayerCarState.Clear();
             StartCoroutine(LevelLoader.Instance.LoadLevel("a01.msn"));
         }
 
         private void OnNewTrip()
         {
+            PlayerCarState.Clear();
             StartCoroutine(LevelLoader.Instance.LoadLevel("t01.msn"));
         }
 

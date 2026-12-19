@@ -121,9 +121,12 @@ namespace Assets.Scripts.System
             string nextMission = TripCampaign.NextMission(_missionFile);
             if (!string.IsNullOrEmpty(nextMission))
             {
+                PlayerCarState.CaptureForNextMission(PlayerCarState.FindPlayerCar());
                 yield return LoadMission(nextMission);
                 yield break;
             }
+
+            PlayerCarState.Clear();
 
             yield return ReturnToMenu();
         }
@@ -132,6 +135,7 @@ namespace Assets.Scripts.System
         {
             _finishing = true;
             BlocksInput = true;
+            PlayerCarState.PrepareRetry();
             yield return LoadMission(_missionFile);
         }
 
@@ -144,6 +148,7 @@ namespace Assets.Scripts.System
 
             _finishing = true;
             BlocksInput = true;
+            PlayerCarState.Clear();
             LeaveLevel();
             Game.Instance.LevelName = null;
             SceneManager.LoadScene("MainMenu");

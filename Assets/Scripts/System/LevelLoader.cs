@@ -123,6 +123,11 @@ namespace Assets.Scripts.System
                                 vcfName = "vppa01";
                             }
 
+                            if (odef.IsPlayer && PlayerCarState.HasPending && !string.IsNullOrEmpty(PlayerCarState.PendingVcfFilename))
+                            {
+                                vcfName = PlayerCarState.PendingVcfFilename;
+                            }
+
                             switch (lblUpper)
                             {
                                 case "SPAWN":
@@ -138,6 +143,7 @@ namespace Assets.Scripts.System
                                     Car car = go.GetComponent<Car>();
                                     car.TeamId = odef.TeamId;
                                     car.IsPlayer = odef.IsPlayer;
+                                    car.VcfFilename = vcfName;
                                     spawnedCars.Add(car);
                                     Rigidbody spawnedBody = go.GetComponent<Rigidbody>();
                                     if (spawnedBody != null)
@@ -306,6 +312,21 @@ namespace Assets.Scripts.System
             }
 
             MissionHud.Ensure();
+
+            Car playerCar = PlayerCarState.FindPlayerCar();
+            int waitFrames = 0;
+            while (playerCar != null && playerCar.WeaponsController == null && waitFrames < 5)
+            {
+                yield return null;
+                playerCar = PlayerCarState.FindPlayerCar();
+                waitFrames++;
+            }
+
+            if (playerCar != null)
+            {
+                PlayerCarState.ApplyPending(playerCar);
+                PlayerCarState.CaptureMissionStart(playerCar);
+            }
 
             MissionFlow missionFlow = Object.FindFirstObjectByType<MissionFlow>();
             if (missionFlow != null)

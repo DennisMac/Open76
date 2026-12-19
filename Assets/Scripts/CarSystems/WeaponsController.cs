@@ -105,6 +105,47 @@ namespace Assets.Scripts.CarSystems
             }
         }
 
+        public int WeaponCount
+        {
+            get { return _weapons.Length; }
+        }
+
+        public int GetAmmo(int index)
+        {
+            return index >= 0 && index < _weapons.Length ? _weapons[index].Ammo : 0;
+        }
+
+        public int GetHealth(int index)
+        {
+            return index >= 0 && index < _weapons.Length ? _weapons[index].Health : 0;
+        }
+
+        public string GetWeaponFile(int index)
+        {
+            if (index < 0 || index >= _weapons.Length || _weapons[index].Gdf == null)
+            {
+                return null;
+            }
+
+            return _weapons[index].Gdf.Name;
+        }
+
+        public void SetWeaponState(int index, int ammo, int health)
+        {
+            if (index < 0 || index >= _weapons.Length)
+            {
+                return;
+            }
+
+            Weapon weapon = _weapons[index];
+            weapon.Ammo = Mathf.Max(0, ammo);
+            weapon.Health = Mathf.Max(0, health);
+            if (_panel != null)
+            {
+                _panel.SetWeaponAmmoCount(index, weapon.Ammo);
+            }
+        }
+
         public void CycleWeapon()
         {
             if (_weaponGroups.Count < 2)
