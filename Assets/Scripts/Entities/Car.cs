@@ -35,6 +35,8 @@ namespace Assets.Scripts.Entities
         private CameraController _camera;
         private int _vehicleHealthGroups;
         private int _currentVehicleHealthGroup;
+        private int _healthUpdateDepth;
+        private bool _survivedDestruction;
         private AudioSource _engineStartSound;
         private AudioSource _engineLoopSound;
         private bool _engineStarting;
@@ -126,31 +128,114 @@ namespace Assets.Scripts.Entities
                 return;
             }
 
-            _vehicleHitPoints[(int)system] = value;
-            
-            if (system == SystemType.Vehicle)
+            if (_healthUpdateDepth == 0)
             {
-                SetHealthGroup(GetHealthGroup(system));
-                if (value <= 0)
+                _survivedDestruction = false;
+            }
+
+            _healthUpdateDepth++;
+            try
+            {
+                _vehicleHitPoints[(int)system] = value;
+
+                if (system == SystemType.Vehicle)
                 {
-                    GroovesFault = LastAttacker != null && LastAttacker.IsPlayer;
-                    Explode();
+                    SetHealthGroup(GetHealthGroup(system));
+                    if (value <= 0)
+                    {
+                        if (DebugTimeControl.PreventDestruction && ShouldSurviveDestruction())
+                        {
+                            SurviveDestruction();
+                            return;
+                        }
+
+                        GroovesFault = LastAttacker != null && LastAttacker.IsPlayer;
+                        Explode();
+                    }
+                }
+                else
+                {
+                    int newValue = _vehicleHitPoints[(int)system];
+                    if (newValue < 0)
+                    {
+                        SystemType coreComponent = GetCoreComponent();
+                        SetComponentHealth(coreComponent, _vehicleHitPoints[(int)coreComponent] + newValue);
+                        if (_survivedDestruction)
+                        {
+                            return;
+                        }
+
+                        _vehicleHitPoints[(int)system] = 0;
+                    }
+                }
+
+                // Update UI
+                if (SystemsPanel != null && system != SystemType.Vehicle)
+                {
+                    SystemsPanel.SetSystemHealthGroup(system, GetHealthGroup(system), true);
                 }
             }
-            else
+            finally
             {
-                int newValue = _vehicleHitPoints[(int)system];
-                if (newValue < 0)
+                _healthUpdateDepth--;
+            }
+        }
+
+        private bool ShouldSurviveDestruction()
+        {
+            if (IsPlayer)
+            {
+                return true;
+            }
+
+            if (EntityManager.Instance == null)
+            {
+                return false;
+            }
+
+            foreach (Car car in EntityManager.Instance.Cars)
+            {
+                if (car != null && car.IsPlayer)
                 {
-                    SystemType coreComponent = GetCoreComponent();
-                    SetComponentHealth(coreComponent, _vehicleHitPoints[(int)coreComponent] + newValue);
-                    _vehicleHitPoints[(int)system] = 0;
+                    return (TeamId & 7) == (car.TeamId & 7);
                 }
             }
 
-            // Update UI
-            if (SystemsPanel != null && system != SystemType.Vehicle)
+            return false;
+        }
+
+        private void SurviveDestruction()
+        {
+            _survivedDestruction = true;
+            RestoreFullHealth();
+
+            string label = IsPlayer ? "Player car" : gameObject.name;
+            DebugTimeControl.ShowDebugMessage(label + " destroyed. Health restored.");
+        }
+
+        private void RestoreFullHealth()
+        {
+            if (_vehicleHitPoints == null || _vehicleStartHitPoints == null)
             {
+                return;
+            }
+
+            int systemCount = (int)SystemType.TotalSystems;
+            for (int i = 0; i < systemCount; ++i)
+            {
+                _vehicleHitPoints[i] = _vehicleStartHitPoints[i];
+            }
+
+            SetHealthGroup(GetHealthGroup(SystemType.Vehicle));
+
+            if (SystemsPanel == null)
+            {
+                return;
+            }
+
+            for (int i = (int)SystemType.Engine; i < systemCount; ++i)
+            {
+                SystemType system = (SystemType)i;
                 SystemsPanel.SetSystemHealthGroup(system, GetHealthGroup(system), true);
             }
         }

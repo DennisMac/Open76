@@ -10,12 +10,40 @@ namespace Assets.Scripts.System
         private const float OverlayHoldSeconds = 1.25f;
         private const float OverlayFadeSeconds = 0.75f;
 
+        public static bool PreventDestruction = true;
+
+        private static DebugTimeControl _instance;
+        private static string _pendingOverlay;
+
         private float _powerScale = 1f;
         private float _baseEngineForce = 1000f;
         private CarPhysics _playerPhysics;
         private string _overlayText;
         private float _overlayAge;
         private GUIStyle _overlayStyle;
+
+        private void Awake()
+        {
+            _instance = this;
+            if (!string.IsNullOrEmpty(_pendingOverlay))
+            {
+                ShowOverlay(_pendingOverlay);
+                _pendingOverlay = null;
+            }
+        }
+
+        public static void ShowDebugMessage(string text)
+        {
+            Debug.Log(text);
+            if (_instance != null)
+            {
+                _instance.ShowOverlay(text);
+            }
+            else
+            {
+                _pendingOverlay = text;
+            }
+        }
 
         private void Update()
         {
@@ -54,6 +82,16 @@ namespace Assets.Scripts.System
                 string skipResult = MissionDebugSkip.SkipCurrentObjective();
                 Debug.Log("Mission skip: " + skipResult);
                 ShowOverlay(skipResult);
+            }
+
+            if (Input.GetKeyDown(KeyCode.F9))
+            {
+                PreventDestruction = !PreventDestruction;
+                string protectionText = PreventDestruction
+                    ? "Destruction protection on"
+                    : "Destruction protection off";
+                Debug.Log(protectionText);
+                ShowOverlay(protectionText);
             }
 
             ApplyPower(false);
