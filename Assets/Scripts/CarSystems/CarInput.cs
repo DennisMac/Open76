@@ -1,6 +1,7 @@
 ﻿using Assets.Scripts.Camera;
 using Assets.Scripts.CarSystems.Ui;
 using Assets.Scripts.Entities;
+using Assets.Scripts.System;
 using UnityEngine;
 
 namespace Assets.Scripts.CarSystems
@@ -136,6 +137,11 @@ namespace Assets.Scripts.CarSystems
             if (Input.GetKeyDown(KeyCode.I))
             {
                 _car.ToggleEngine();
+            }
+
+            if (DebugTimeControl.PlayerAutopilotActive)
+            {
+                return;
             }
 
             float throttle = Input.GetAxis("Vertical");

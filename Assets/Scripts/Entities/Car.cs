@@ -485,7 +485,16 @@ namespace Assets.Scripts.Entities
                 RadarPanel.Update();
             }
 
-            if (!IsPlayer || !CameraManager.Instance.IsMainCameraActive)
+            if (IsPlayer && DebugTimeControl.PlayerAutopilotActive && CameraManager.Instance.IsMainCameraActive)
+            {
+                if (!EngineRunning)
+                {
+                    ToggleEngine();
+                }
+
+                AI.FollowBehind(CarAI.FindTaurus(), 4f);
+            }
+            else if (!IsPlayer || !CameraManager.Instance.IsMainCameraActive)
             {
                 AI.Navigate();
             }

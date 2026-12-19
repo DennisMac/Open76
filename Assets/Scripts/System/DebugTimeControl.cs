@@ -12,6 +12,11 @@ namespace Assets.Scripts.System
 
         public static bool PreventDestruction = true;
 
+        public static bool PlayerAutopilotActive
+        {
+            get { return !Mathf.Approximately(GameplayTime.Scale, 1f); }
+        }
+
         private static DebugTimeControl _instance;
         private static string _pendingOverlay;
 
@@ -147,7 +152,14 @@ namespace Assets.Scripts.System
         private void ShowTimeScale()
         {
             Debug.Log("Gameplay time scale: " + GameplayTime.Scale + "x");
-            ShowOverlay("Time scale " + GameplayTime.Scale + "x");
+            if (PlayerAutopilotActive)
+            {
+                ShowOverlay("Time scale " + GameplayTime.Scale + "x, following Taurus");
+            }
+            else
+            {
+                ShowOverlay("Time scale " + GameplayTime.Scale + "x");
+            }
         }
 
         private static float[] BuildPowerScales()
