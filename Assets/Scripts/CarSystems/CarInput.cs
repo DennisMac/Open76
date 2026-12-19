@@ -9,6 +9,8 @@ namespace Assets.Scripts.CarSystems
     {
         private Car _car;
         private CarPhysics _carPhysics;
+        private bool _mainCameraWasActive;
+        private bool _suppressSpaceFire;
 
         private void Start()
         {
@@ -18,7 +20,26 @@ namespace Assets.Scripts.CarSystems
 
         private void Update()
         {
-            if (!CameraManager.Instance.IsMainCameraActive || !_car.Alive || MissionHud.IsOpen)
+            // Space both skips a cutscene and fires. A skip press is still held
+            // when control returns, so ignore that press until Space is released.
+            if (!CameraManager.Instance.IsMainCameraActive)
+            {
+                _mainCameraWasActive = false;
+                return;
+            }
+
+            if (!_mainCameraWasActive)
+            {
+                _mainCameraWasActive = true;
+                _suppressSpaceFire = Input.GetKey(KeyCode.Space);
+            }
+
+            if (_suppressSpaceFire && !Input.GetKey(KeyCode.Space))
+            {
+                _suppressSpaceFire = false;
+            }
+
+            if (!_car.Alive || MissionHud.IsOpen)
             {
                 return;
             }
@@ -66,7 +87,7 @@ namespace Assets.Scripts.CarSystems
             }
 
             // Fire active weapon(s).
-            if (Input.GetKey(KeyCode.Space))
+            if (Input.GetKey(KeyCode.Space) && !_suppressSpaceFire)
             {
                 _car.WeaponsController.Fire(-1);
             }
