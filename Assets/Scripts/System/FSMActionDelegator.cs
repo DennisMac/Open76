@@ -1,4 +1,5 @@
-﻿using Assets.Scripts.Camera;
+﻿using System;
+using Assets.Scripts.Camera;
 using Assets.Scripts.Entities;
 using UnityEngine;
 
@@ -74,7 +75,7 @@ namespace Assets.Scripts.System
                     IntRef timerNo = args.Dequeue();
                     IntRef seconds = args.Dequeue();
 
-                    float secondsElapsed = Time.unscaledTime - fsmRunner.Timers[timerNo.Value];
+                    float secondsElapsed = Time.time - fsmRunner.Timers[timerNo.Value];
                     return secondsElapsed >= seconds.Value ? 1 : 0;
                 case "isKeypress":
                     return Input.GetKeyDown(KeyCode.Space) ? 1 : 0;
@@ -97,6 +98,11 @@ namespace Assets.Scripts.System
                         int pitch = args.Dequeue().Value;
 
                         Vector3 rotation = new Vector3(yaw, pitch, roll) / 100.0f;
+
+                        if (camera == null || entity == null)
+                        {
+                            break;
+                        }
 
                         Vector3 newPos = entity.transform.position + (entity.transform.rotation * relativePos);
 
@@ -123,9 +129,13 @@ namespace Assets.Scripts.System
 
                         Vector3 nodePos = path.GetWorldPosition(0);
                         nodePos.y = Utils.GroundHeightAtPoint(nodePos.x, nodePos.z) + height * 0.01f;
-                        camera.transform.position = nodePos;
-
                         GameObject entity = fsmRunner.FSM.EntityTable[watchTarget].Object;
+                        if (camera == null || entity == null)
+                        {
+                            break;
+                        }
+
+                        camera.transform.position = nodePos;
                         camera.transform.LookAt(entity.transform, Vector3.up);
                     }
                     break;
@@ -146,6 +156,11 @@ namespace Assets.Scripts.System
                         FSMEntity targetEntity = fsmRunner.FSM.EntityTable[watchTarget];
 
                         var camera = CameraManager.Instance.ActiveCamera;
+                        if (camera == null || anchorEntity.Object == null || targetEntity.Object == null)
+                        {
+                            break;
+                        }
+
                         camera.transform.SetParent(anchorEntity.Object.transform);
                         camera.transform.localPosition = new Vector3(xPos * 0.01f, zPos * 0.01f, yPos * 0.01f);
                         camera.transform.LookAt(targetEntity.Object.transform, Vector3.up);
@@ -165,6 +180,15 @@ namespace Assets.Scripts.System
 
                         FSMPath path = fsmRunner.FSM.Paths[pathIndex];
                         
+                        if (camera == null)
+                        {
+                            if (args.Count > 0)
+                            {
+                                args.Dequeue();
+                            }
+                            break;
+                        }
+
                         if (args.Count == 0)
                         {
                             Vector3 nodePos = path.GetWorldPosition(0);
@@ -175,6 +199,11 @@ namespace Assets.Scripts.System
 
                         int watchTarget = args.Dequeue().Value;
                         GameObject entity = fsmRunner.FSM.EntityTable[watchTarget].Object;
+                        if (entity == null)
+                        {
+                            break;
+                        }
+
                         camera.transform.LookAt(entity.transform, Vector3.up);
                         camera.SetTargetPath(path, targetSpeed, height);
                         
@@ -189,6 +218,11 @@ namespace Assets.Scripts.System
                         }
 
                         var camera = CameraManager.Instance.ActiveCamera;
+                        if (camera == null)
+                        {
+                            return 0;
+                        }
+
                         if (camera.Arrived)
                         {
                             camera.Arrived = false;
@@ -453,38 +487,38 @@ namespace Assets.Scripts.System
                 case "isAttacked":
                     {
                         int entityIndex = args.Dequeue().Value;
-
-                        FSMEntity entity = fsmRunner.FSM.EntityTable[entityIndex];
-                        Car car = entity.Object.GetComponent<Car>();
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
                         if (car != null)
                         {
-                            return car.Attacked ? 1 : 0;
+                            return car.ConsumeAttacked() ? 1 : 0;
                         }
 
-                        LogUnhandledEntity(actionName, entityIndex, entity, machine);
+                        return 0;
                     }
-                    break;
                 case "isDead":
                     {
                         int entityIndex = args.Dequeue().Value;
-
-                        FSMEntity entity = fsmRunner.FSM.EntityTable[entityIndex];
-                        if (entity.WorldEntity != null)
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        if (entity != null && entity.WorldEntity != null)
                         {
                             return entity.WorldEntity.Alive ? 0 : 1;
                         }
 
-                        LogUnhandledEntity(actionName, entityIndex, entity, machine);
+                        return 0;
                     }
-                    break;
                 case "isWithin":
                     {
                         int entityIndex = args.Dequeue().Value;
                         int targetIndex = args.Dequeue().Value;
                         int distance = args.Dequeue().Value;
 
-                        FSMEntity entity = fsmRunner.FSM.EntityTable[entityIndex];
-                        FSMEntity target = fsmRunner.FSM.EntityTable[targetIndex];
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        FSMEntity target = GetEntity(fsmRunner, targetIndex);
+                        if (entity == null || target == null || entity.Object == null || target.Object == null)
+                        {
+                            return 0;
+                        }
 
                         bool within = Vector3.Distance(entity.Object.transform.position, target.Object.transform.position) < distance;
                         return within ? 1 : 0;
@@ -508,7 +542,7 @@ namespace Assets.Scripts.System
                     {
                         IntRef arg = args.Dequeue();
                         IntRef val = args.Dequeue();
-                        arg.Value = Random.Range(0, val.Value);
+                        arg.Value = UnityEngine.Random.Range(0, val.Value);
                     }
                     break;
                 case "stopCB":
@@ -520,8 +554,131 @@ namespace Assets.Scripts.System
                     }
                 case "startTimer":
                     int timerIndex = args.Dequeue().Value;
-                    fsmRunner.Timers[timerIndex] = Time.unscaledTime;
+                    fsmRunner.Timers[timerIndex] = Time.time;
                     break;
+                case "reveal":
+                    MissionObjectives.Reveal(args.Dequeue().Value);
+                    break;
+                case "success":
+                    MissionObjectives.Succeed(args.Dequeue().Value);
+                    break;
+                case "fail":
+                    MissionObjectives.Fail(args.Dequeue().Value);
+                    break;
+                case "successAll":
+                    MissionObjectives.SuccessAll(args.Dequeue().Value);
+                    break;
+                case "failAll":
+                    MissionObjectives.FailAll(args.Dequeue().Value, 0);
+                    break;
+                case "failAllObj":
+                    {
+                        int delay = args.Dequeue().Value;
+                        int failureNumber = args.Count > 0 ? args.Dequeue().Value : 0;
+                        MissionObjectives.FailAll(delay, failureNumber);
+                    }
+                    break;
+                case "cb":
+                    QueueRadio(fsmRunner, args.Dequeue().Value, 3, -1);
+                    break;
+                case "killCB":
+                    RadioManager.Instance.Clear();
+                    break;
+                case "nearestEnemy":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        IntRef output = args.Dequeue();
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
+                        output.Value = FindNearestEnemy(fsmRunner, car);
+                    }
+                    break;
+                case "attack":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        int targetIndex = args.Count > 0 ? args.Dequeue().Value : -1;
+                        if (args.Count > 0)
+                        {
+                            args.Dequeue();
+                        }
+
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        FSMEntity target = GetEntity(fsmRunner, targetIndex);
+                        Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
+                        if (car != null)
+                        {
+                            car.SetAttackTarget(target != null ? target.WorldEntity : null);
+                        }
+                    }
+                    break;
+                case "evade":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        int pathIndex = args.Dequeue().Value;
+                        int targetSpeed = args.Dequeue().Value;
+                        if (args.Count > 0)
+                        {
+                            args.Dequeue();
+                        }
+
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
+                        if (car != null && pathIndex >= 0 && pathIndex < fsmRunner.FSM.Paths.Length)
+                        {
+                            car.SetTargetPath(fsmRunner.FSM.Paths[pathIndex], targetSpeed);
+                        }
+                    }
+                    break;
+                case "whoAttacked":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        IntRef output = args.Dequeue();
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
+                        output.Value = EnsureEntityIndex(fsmRunner, car != null ? car.LastAttacker : null);
+                    }
+                    break;
+                case "isEqualId":
+                    {
+                        int leftIndex = args.Dequeue().Value;
+                        int rightIndex = args.Dequeue().Value;
+                        FSMEntity left = GetEntity(fsmRunner, leftIndex);
+                        FSMEntity right = GetEntity(fsmRunner, rightIndex);
+                        GameObject leftObject = left != null ? left.Object : null;
+                        GameObject rightObject = right != null ? right.Object : null;
+                        return leftObject == rightObject ? 1 : 0;
+                    }
+                case "isWithinEnemy":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        int distance = args.Dequeue().Value;
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        return IsWithinEnemy(entity, distance) ? 1 : 0;
+                    }
+                case "hpLesser":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        if (args.Count > 0)
+                        {
+                            args.Dequeue();
+                        }
+
+                        int threshold = args.Count > 0 ? args.Dequeue().Value : 0;
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        if (entity == null || entity.WorldEntity == null)
+                        {
+                            return 0;
+                        }
+
+                        return entity.WorldEntity.HealthPercent < threshold ? 1 : 0;
+                    }
+                case "isGroovesFault":
+                    {
+                        int entityIndex = args.Dequeue().Value;
+                        FSMEntity entity = GetEntity(fsmRunner, entityIndex);
+                        Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
+                        return car != null && car.GroovesFault ? 1 : 0;
+                    }
                 default:
                     Debug.LogWarning("FSM action not implemented: " + actionName + " @ " + (machine.IP-1));
                     break;
@@ -549,6 +706,122 @@ namespace Assets.Scripts.System
 
             string soundName = fsmRunner.FSM.SoundClipTable[soundId];
             RadioManager.Instance.QueueRadioMessage(soundName, endOfQueue, owner);
+        }
+
+        private static FSMEntity GetEntity(FSMRunner fsmRunner, int entityIndex)
+        {
+            FSMEntity[] table = fsmRunner.FSM.EntityTable;
+            if (entityIndex < 0 || entityIndex >= table.Length)
+            {
+                return null;
+            }
+
+            return table[entityIndex];
+        }
+
+        private static int FindNearestEnemy(FSMRunner fsmRunner, Car car)
+        {
+            if (car == null)
+            {
+                return fsmRunner.FSM.EntityTable.Length;
+            }
+
+            int team = car.TeamId & 7;
+            Car best = null;
+            float bestDistance = float.MaxValue;
+            Vector3 origin = car.transform.position;
+
+            foreach (Car other in EntityManager.Instance.Cars)
+            {
+                if (other == null || other == car || !other.Alive)
+                {
+                    continue;
+                }
+
+                int otherTeam = other.TeamId & 7;
+                if (otherTeam == 0 || otherTeam == team)
+                {
+                    continue;
+                }
+
+                Vector3 offset = other.transform.position - origin;
+                float distance = offset.x * offset.x + offset.z * offset.z;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = other;
+                }
+            }
+
+            return EnsureEntityIndex(fsmRunner, best);
+        }
+
+        private static bool IsWithinEnemy(FSMEntity entity, int distance)
+        {
+            if (entity == null || entity.Object == null)
+            {
+                return false;
+            }
+
+            Car car = entity.Object.GetComponent<Car>();
+            int team = car != null ? car.TeamId & 7 : 0;
+            Vector3 origin = entity.Object.transform.position;
+            float range = distance * distance;
+
+            foreach (Car other in EntityManager.Instance.Cars)
+            {
+                if (other == null || !other.Alive)
+                {
+                    continue;
+                }
+
+                int otherTeam = other.TeamId & 7;
+                if (otherTeam == 0 || otherTeam == team)
+                {
+                    continue;
+                }
+
+                Vector3 offset = other.transform.position - origin;
+                if (offset.x * offset.x + offset.z * offset.z < range)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static int EnsureEntityIndex(FSMRunner fsmRunner, WorldEntity entity)
+        {
+            FSM fsm = fsmRunner.FSM;
+            if (entity == null)
+            {
+                return fsm.EntityTable.Length;
+            }
+
+            for (int i = 0; i < fsm.EntityTable.Length; ++i)
+            {
+                FSMEntity slot = fsm.EntityTable[i];
+                if (slot.WorldEntity == entity || slot.Object == entity.gameObject)
+                {
+                    return i;
+                }
+            }
+
+            int index = fsm.EntityTable.Length;
+            FSMEntity[] grown = new FSMEntity[index + 1];
+            Array.Copy(fsm.EntityTable, grown, index);
+            grown[index] = new FSMEntity
+            {
+                Label = entity.name,
+                Value = entity.name,
+                Id = entity.Id,
+                Object = entity.gameObject,
+                WorldEntity = entity
+            };
+            fsm.EntityTable = grown;
+            entity.Id = index;
+            return index;
         }
     }
 }

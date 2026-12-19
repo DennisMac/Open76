@@ -197,6 +197,7 @@ namespace Assets.Scripts.System.Fileparsers
 
                                 TerrainData tdata = CreateTerrainData();
                                 tdata.SetHeights(0, 0, h);
+                                tdata.SyncHeightmap();
                                 mdef.TerrainPatches[x, z] = new TerrainPatch(tdata);
 
                             }
@@ -456,7 +457,7 @@ namespace Assets.Scripts.System.Fileparsers
         private static TerrainData CreateTerrainData()
         {
             TerrainData tdata = new TerrainData();
-            tdata.heightmapResolution = 128;
+            tdata.heightmapResolution = 129;
             tdata.size = new Vector3(640, 409.5f, 640);
             return tdata;
         }

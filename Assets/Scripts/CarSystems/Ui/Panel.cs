@@ -9,45 +9,76 @@ namespace Assets.Scripts.CarSystems.Ui
 
         protected SpriteManager SpriteManager;
         private static Material _panelMaterialPrefab;
+        private MeshRenderer _panelRenderer;
 
         public Panel(Transform firstPersonTransform, string firstPersonObjectName, string referenceMap)
         {
             SpriteManager = SpriteManager.Instance;
             ReferenceImage = SpriteManager.LoadReferenceImage(referenceMap);
 
-            Transform transformObj = firstPersonTransform;
-            bool foundPanel = false;
-            foreach (Transform child in transformObj)
+            Transform panelTransform = FindPanelTransform(firstPersonTransform, firstPersonObjectName);
+            if (panelTransform == null)
             {
-                if (child.name.Contains(firstPersonObjectName))
+                Debug.LogWarningFormat("Failed to find panel with name '{0}' in vehicle's FirstPerson hierarchy.", firstPersonObjectName);
+                return;
+            }
+
+            if (_panelMaterialPrefab == null)
+            {
+                _panelMaterialPrefab = Resources.Load<Material>("Materials/PanelMaterial");
+            }
+
+            _panelRenderer = panelTransform.GetComponent<MeshRenderer>();
+            Material newMaterial = Object.Instantiate(_panelMaterialPrefab);
+            if (ReferenceImage != null && ReferenceImage.MainTexture != null)
+            {
+                newMaterial.mainTexture = ReferenceImage.MainTexture;
+            }
+            else if (_panelRenderer != null)
+            {
+                newMaterial.mainTexture = _panelRenderer.material.mainTexture;
+                if (ReferenceImage != null)
                 {
-                    if (_panelMaterialPrefab == null)
-                    {
-                        _panelMaterialPrefab = Resources.Load<Material>("Materials/PanelMaterial");
-                    }
-
-                    MeshRenderer panelRenderer = child.GetComponent<MeshRenderer>();
-                    Material newMaterial = Object.Instantiate(_panelMaterialPrefab);
-                    if (ReferenceImage.MainTexture != null)
-                    {
-                        newMaterial.mainTexture = ReferenceImage.MainTexture;
-                    }
-                    else
-                    {
-                        newMaterial.mainTexture = panelRenderer.material.mainTexture;
-                        ReferenceImage.MainTexture = (Texture2D)newMaterial.mainTexture;
-                    }
-
-                    panelRenderer.material = newMaterial;
-                    foundPanel = true;
-                    break;
+                    ReferenceImage.MainTexture = newMaterial.mainTexture as Texture2D;
                 }
             }
 
-            if (!foundPanel)
+            if (_panelRenderer != null)
             {
-                Debug.LogWarningFormat("Failed to find panel with name '{0}' in vehicle's FirstPerson hierarchy.", firstPersonObjectName);
+                _panelRenderer.material = newMaterial;
             }
+        }
+
+        public void SetTexture(Texture2D texture)
+        {
+            if (ReferenceImage != null)
+            {
+                ReferenceImage.MainTexture = texture;
+            }
+
+            if (_panelRenderer != null)
+            {
+                _panelRenderer.material.mainTexture = texture;
+            }
+        }
+
+        private static Transform FindPanelTransform(Transform root, string namePart)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            Transform[] children = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < children.Length; ++i)
+            {
+                if (children[i] != root && children[i].name.Contains(namePart))
+                {
+                    return children[i];
+                }
+            }
+
+            return null;
         }
     }
 }

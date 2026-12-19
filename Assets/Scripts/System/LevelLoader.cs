@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Assets.Scripts.Camera;
 using Assets.Scripts.CarSystems;
+using Assets.Scripts.CarSystems.Ui;
 using Assets.Scripts.Entities;
 using Assets.Scripts.System.Fileparsers;
 using UnityEngine;
@@ -52,6 +53,8 @@ namespace Assets.Scripts.System
 
             Terrain[,] terrainPatches = new Terrain[80, 80];
             MsnMissionParser.MissonDefinition mdef = MsnMissionParser.ReadMsnMission(msnFilename);
+            MissionObjectives.Load(mdef);
+            List<Car> spawnedCars = new List<Car>();
 
             _cacheManager.Palette = ActPaletteParser.ReadActPalette(mdef.PaletteFilePath);
             Texture2D surfaceTexture = TextureParser.ReadMapTexture(mdef.SurfaceTextureFilePath, _cacheManager.Palette, TextureFormat.RGB24, true, FilterMode.Point);
@@ -64,6 +67,10 @@ namespace Assets.Scripts.System
             }
 
             worldGameObject = new GameObject("World");
+            RoadManager.Reset();
+            RoadManager.Instance.SetWorld(worldGameObject.transform);
+            SpriteManager.Reset();
+            EntityManager.Instance.Clear();
 
             TerrainLayer[] terrainLayers = new[]
             {
@@ -92,14 +99,19 @@ namespace Assets.Scripts.System
                     terrain.terrainData = mdef.TerrainPatches[x, z].TerrainData;
                     terrain.terrainData.terrainLayers = terrainLayers;
                     terrain.materialTemplate = _terrainMaterial;
-                    terrain.materialType = Terrain.MaterialType.Custom;
+                    terrain.Flush();
 
                     TerrainCollider terrainCollider = patchGameObject.AddComponent<TerrainCollider>();
+                    terrainCollider.terrainData = null;
                     terrainCollider.terrainData = terrain.terrainData;
+                    terrainCollider.enabled = false;
+                    terrainCollider.enabled = true;
 
                     foreach (MsnMissionParser.Odef odef in mdef.TerrainPatches[x, z].Objects)
                     {
                         GameObject go = null;
+                        try
+                        {
                         if (odef.ClassId == MsnMissionParser.ClassId.Car)
                         {
                             string lblUpper = odef.Label.ToUpper();
@@ -126,6 +138,12 @@ namespace Assets.Scripts.System
                                     Car car = go.GetComponent<Car>();
                                     car.TeamId = odef.TeamId;
                                     car.IsPlayer = odef.IsPlayer;
+                                    spawnedCars.Add(car);
+                                    Rigidbody spawnedBody = go.GetComponent<Rigidbody>();
+                                    if (spawnedBody != null)
+                                    {
+                                        spawnedBody.isKinematic = true;
+                                    }
                                     break;
                             }
 
@@ -181,6 +199,11 @@ namespace Assets.Scripts.System
                                 }
                             }
                         }
+                        }
+                        catch (global::System.Exception ex)
+                        {
+                            Debug.LogWarning("Failed to load mission object '" + odef.Label + "': " + ex.Message);
+                        }
                     }
 
                     terrainPatches[x, z] = terrain;
@@ -223,15 +246,21 @@ namespace Assets.Scripts.System
 
             worldGameObject.transform.position = new Vector3(-mdef.Middle.x * 640, 0, -mdef.Middle.y * 640);
             
-            Object.FindObjectOfType<Light>().color = _cacheManager.Palette[176];
-            UnityEngine.Camera.main.backgroundColor = _cacheManager.Palette[239];
+            Object.FindFirstObjectByType<Light>().color = _cacheManager.Palette[176];
+            UnityEngine.Camera mainCamera = CameraManager.Instance.MainCamera;
+            if (mainCamera != null)
+            {
+                mainCamera.backgroundColor = _cacheManager.Palette[239];
+            }
             RenderSettings.fogColor = _cacheManager.Palette[239];
             RenderSettings.ambientLight = _cacheManager.Palette[247];
 
-            List<Car> cars = EntityManager.Instance.Cars;
-            foreach (Car car in cars)
+            Physics.SyncTransforms();
+
+            foreach (Car car in spawnedCars)
             {
                 car.transform.parent = null;
+                SnapCarToGround(car.gameObject);
             }
 
             if (mdef.FSM != null)
@@ -249,6 +278,61 @@ namespace Assets.Scripts.System
 
                 FSMRunner fsmRunner = FSMRunner.Instance;
                 fsmRunner.FSM = mdef.FSM;
+                fsmRunner.RunMachines();
+            }
+
+            yield return null;
+            Physics.SyncTransforms();
+
+            foreach (Car car in spawnedCars)
+            {
+                SnapCarToGround(car.gameObject);
+                Rigidbody spawnedBody = car.GetComponent<Rigidbody>();
+                if (spawnedBody != null)
+                {
+                    spawnedBody.isKinematic = false;
+                    spawnedBody.linearVelocity = Vector3.zero;
+                    spawnedBody.angularVelocity = Vector3.zero;
+                }
+            }
+
+            List<Car> cars = EntityManager.Instance.Cars;
+            foreach (Car car in cars)
+            {
+                if (car.transform.parent != null)
+                {
+                    car.transform.parent = null;
+                }
+            }
+
+            MissionHud.Ensure();
+        }
+
+        public static void SnapCarToGround(GameObject carObject)
+        {
+            if (carObject == null)
+            {
+                return;
+            }
+
+            Vector3 origin = carObject.transform.position + Vector3.up * 50f;
+            int terrainMask = LayerMask.GetMask("Terrain");
+            if (!Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 200f, terrainMask, QueryTriggerInteraction.Ignore) &&
+                !Physics.Raycast(origin, Vector3.down, out hit, 200f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                Debug.LogWarning("Failed to snap '" + carObject.name + "' to terrain at " + carObject.transform.position);
+                return;
+            }
+
+            Vector3 position = carObject.transform.position;
+            position.y = hit.point.y;
+            carObject.transform.position = position;
+
+            Rigidbody rigidbody = carObject.GetComponent<Rigidbody>();
+            if (rigidbody != null && !rigidbody.isKinematic)
+            {
+                rigidbody.linearVelocity = Vector3.zero;
+                rigidbody.angularVelocity = Vector3.zero;
             }
         }
     }

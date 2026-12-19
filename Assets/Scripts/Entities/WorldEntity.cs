@@ -8,6 +8,11 @@ namespace Assets.Scripts.Entities
         public abstract bool Alive { get; }
         public int MaxAttackers { get; set; }
 
+        public virtual int HealthPercent
+        {
+            get { return Alive ? 100 : 0; }
+        }
+
         public virtual void ApplyDamage(DamageType damageType, Vector3 hitNormal, int damage)
         {
         }

@@ -1,6 +1,5 @@
 ﻿using System;
 using UnityEngine;
-using UnityEngine.XR;
 
 namespace Assets.Scripts.Menus
 {
@@ -19,16 +18,9 @@ namespace Assets.Scripts.Menus
                     new MenuButton("Screen Resolution", GetCurrentResolution(), NextResolution),
                     new MenuButton("Quality", GetCurrentQuality(), NextQuality),
                     new MenuBlank(),
-                    new MenuButton("Virtual Reality", GetVRStatus(), ToggleVR),
-                    new MenuBlank(),
                     new MenuButton("Cancel", "", Back)
                 }
             };
-        }
-
-        private string GetVRStatus()
-        {
-            return XRSettings.enabled ? "On" : "Off";
         }
 
         private string GetCurrentResolution()
@@ -56,13 +48,6 @@ namespace Assets.Scripts.Menus
         {
             int nextLevel = (QualitySettings.GetQualityLevel() + 1) % QualitySettings.names.Length;
             QualitySettings.SetQualityLevel(nextLevel);
-
-            _menuController.Redraw();
-        }
-
-        private void ToggleVR()
-        {
-            XRSettings.enabled = !XRSettings.enabled;
 
             _menuController.Redraw();
         }

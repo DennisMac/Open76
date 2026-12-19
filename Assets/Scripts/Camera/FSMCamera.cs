@@ -20,7 +20,13 @@ public class FSMCamera : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
-        _worldTransform = GameObject.Find("World").transform;
+        CacheWorldTransform();
+    }
+
+    private void CacheWorldTransform()
+    {
+        GameObject world = GameObject.Find("World");
+        _worldTransform = world != null ? world.transform : null;
     }
 
     public void DrawGizmos()
@@ -48,6 +54,15 @@ public class FSMCamera : MonoBehaviour
         if (_currentPath == null)
         {
             return;
+        }
+
+        if (_worldTransform == null)
+        {
+            CacheWorldTransform();
+            if (_worldTransform == null)
+            {
+                return;
+            }
         }
 
         float distanceTreshold = Constants.PathMinDistanceTreshold;
@@ -81,7 +96,7 @@ public class FSMCamera : MonoBehaviour
         }
         else
         {
-            Vector3 worldPos = _worldTransform.position;
+            Vector3 worldPos = _worldTransform != null ? _worldTransform.position : Vector3.zero;
             _targetPos.x = worldPos.x + _currentPath.Nodes[_nodeIndex].x;
             _targetPos.y = worldPos.z + _currentPath.Nodes[_nodeIndex].z;
         }
@@ -101,7 +116,8 @@ public class FSMCamera : MonoBehaviour
         // Check which end of the path is closest.
         // This is correct if you look at the training mission - there are two cars that share the same path from opposite ends.
         Vector3 pos = transform.position;
-        Vector3 worldPos = GameObject.Find("World").transform.position;
+        CacheWorldTransform();
+        Vector3 worldPos = _worldTransform != null ? _worldTransform.position : Vector3.zero;
         Vector3 pathStart = worldPos + path.Nodes[0].ToVector3();
         Vector3 pathEnd = worldPos + path.Nodes[path.Nodes.Length - 1].ToVector3();
 

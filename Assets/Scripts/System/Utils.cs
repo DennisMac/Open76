@@ -67,7 +67,8 @@ namespace Assets.Scripts.System
             rayPoint.y = 1000f;
             rayPoint.z = z;
 
-            if (Physics.Raycast(new Ray(rayPoint, Vector3.down), out RaycastHit hitInfo, TerrainlayerMask))
+            if (Physics.Raycast(rayPoint, Vector3.down, out RaycastHit hitInfo, 2000f, TerrainlayerMask, QueryTriggerInteraction.Ignore) ||
+                Physics.Raycast(rayPoint, Vector3.down, out hitInfo, 2000f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
                 return hitInfo.point.y;
             }

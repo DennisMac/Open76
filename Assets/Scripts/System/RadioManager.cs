@@ -23,7 +23,7 @@ namespace Assets.Scripts.System
             _radioSource.dopplerLevel = 0f;
             _radioSource.spatialize = false;
             _radioSource.priority = 0;
-            _radioSource.volume = 0.4f;
+            _radioSource.volume = 0.4f * GameAudioSettings.VoiceVolume;
         }
 
         private static RadioManager _instance;
@@ -36,6 +36,12 @@ namespace Assets.Scripts.System
         {
             _radioSource.Stop();
             DestroyAudioClip();
+        }
+
+        public void Clear()
+        {
+            _radioMessageQueue.Clear();
+            Stop();
         }
 
         private void DestroyAudioClip()

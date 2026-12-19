@@ -73,7 +73,7 @@ namespace Assets.Scripts.CarSystems.Components
                 }
                 else
                 {
-                    renderer.material = CacheManager.Instance.GetTextureMaterial(Gdf.Projectile.Name + ".map", true);
+                    renderer.material = CacheManager.Instance.GetColorMaterial("tracerHead", new Color32(255, 220, 90, 255));
                 }
             }
 

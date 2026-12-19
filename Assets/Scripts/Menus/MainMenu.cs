@@ -97,6 +97,13 @@ namespace Assets.Scripts.Menus
 
         private void Awake()
         {
+#if UNITY_EDITOR
+            if (GetComponent<SceneViewAudioHelper>() == null)
+            {
+                gameObject.AddComponent<SceneViewAudioHelper>();
+            }
+#endif
+
             _sprites = new List<Sprite>();
             _textures = new List<Texture2D>();
             _buttons = new List<I76Button>();
@@ -108,7 +115,7 @@ namespace Assets.Scripts.Menus
             
             _game = Game.Instance;
 #if UNITY_EDITOR
-            _game.GamePath = GamePath;
+            _game.GamePath = Game.ResolveGamePath(GamePath);
             _game.IntroPlayed = true;
 #endif
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using Assets.Scripts.CarSystems.Ui;
 using Assets.Scripts.I76Types;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace Assets.Scripts.System
             {
                 if (_instance == null)
                 {
-                    _instance = FindObjectOfType<FSMRunner>();
+                    _instance = FindFirstObjectByType<FSMRunner>();
                 }
 
                 return _instance;
@@ -27,8 +28,17 @@ namespace Assets.Scripts.System
         
         private void Awake()
         {
+            _instance = this;
             Timers = new float[10];
             _actionDelegator = new FSMActionDelegator();
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
         }
 
         private void OnDrawGizmos()
@@ -52,7 +62,13 @@ namespace Assets.Scripts.System
 
         private void LateUpdate()
         {
-            if (FSM == null)
+            RunMachines();
+            MissionObjectives.Tick();
+        }
+
+        public void RunMachines()
+        {
+            if (FSM == null || MissionHud.IsOpen)
             {
                 return;
             }
@@ -123,7 +139,14 @@ namespace Assets.Scripts.System
                     return StepResult.DoNextMachine;
                 case OpCode.ACTION:
                     string actionName = FSM.ActionTable[byteCode.Value];
-                    machine.ResultReg = _actionDelegator.DoAction(actionName, machine, this);
+                    try
+                    {
+                        machine.ResultReg = _actionDelegator.DoAction(actionName, machine, this);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("FSM action '" + actionName + "' failed: " + ex.Message);
+                    }
                     machine.ArgumentQueue.Clear();
                     break;
                 case OpCode.NEG:

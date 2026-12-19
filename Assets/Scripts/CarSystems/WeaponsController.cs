@@ -28,7 +28,7 @@ namespace Assets.Scripts.CarSystems
             int weaponCount = vcf.Weapons.Count;
             _weapons = new Weapon[weaponCount];
             _weaponAudio = car.gameObject.AddComponent<AudioSource>();
-            _weaponAudio.volume = 0.5f;
+            GameAudioSettings.SetSfxVolume(_weaponAudio, 0.5f);
             _weaponEmptySound = CacheManager.Instance.GetAudioClip("cammo.gpw");
             _weaponBrokenSound = CacheManager.Instance.GetAudioClip("cwstat.gpw");
             _firingWeapons = new List<Weapon>(5);

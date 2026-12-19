@@ -60,6 +60,28 @@ namespace Assets.Scripts.Entities
         public int Skill1 { get; set; }
         public int Skill2 { get; set; }
         public int Aggressiveness { get; set; }
+        public Car LastAttacker { get; private set; }
+        public bool GroovesFault { get; private set; }
+        private int _attackedFrame = -10;
+
+        public override int HealthPercent
+        {
+            get
+            {
+                if (_vehicleStartHitPoints == null)
+                {
+                    return Alive ? 100 : 0;
+                }
+
+                int startHealth = _vehicleStartHitPoints[(int)SystemType.Vehicle];
+                if (startHealth <= 0)
+                {
+                    return Alive ? 100 : 0;
+                }
+
+                return Mathf.Clamp(GetComponentHealth(SystemType.Vehicle) * 100 / startHealth, 0, 100);
+            }
+        }
         
         public CarAI AI { get; private set; }
 
@@ -111,6 +133,7 @@ namespace Assets.Scripts.Entities
                 SetHealthGroup(GetHealthGroup(system));
                 if (value <= 0)
                 {
+                    GroovesFault = LastAttacker != null && LastAttacker.IsPlayer;
                     Explode();
                 }
             }
@@ -215,6 +238,23 @@ namespace Assets.Scripts.Entities
             SetComponentHealth(system, currentHealth - damageAmount);
         }
 
+        public void NoteHit(Car attacker)
+        {
+            Attacked = true;
+            _attackedFrame = Time.frameCount;
+            if (attacker != null)
+            {
+                LastAttacker = attacker;
+            }
+        }
+
+        public bool ConsumeAttacked()
+        {
+            bool attacked = Attacked && Time.frameCount - _attackedFrame <= 1;
+            Attacked = false;
+            return attacked;
+        }
+
         public void ToggleEngine()
         {
             if (_engineStartSound == null || _engineStartSound.isPlaying)
@@ -242,7 +282,10 @@ namespace Assets.Scripts.Entities
             _cacheManager = CacheManager.Instance;
             _carPhysics = GetComponent<CarPhysics>();
             AI = new CarAI(this);
-            _camera = CameraManager.Instance.MainCamera.GetComponent<CameraController>();
+            if (CameraManager.Instance.MainCamera != null)
+            {
+                _camera = CameraManager.Instance.MainCamera.GetComponent<CameraController>();
+            }
             _rigidBody = GetComponent<Rigidbody>();
             EngineRunning = true;
             _currentVehicleHealthGroup = 1;
@@ -320,7 +363,7 @@ namespace Assets.Scripts.Entities
                 const float minPitch = 0.6f;
                 const float maxPitch = 1.2f;
 
-                float velocity = _rigidBody.velocity.magnitude;
+                float velocity = _rigidBody.linearVelocity.magnitude;
                 float gearMaxSpeed = firstGearTopSpeed;
                 while (velocity / gearMaxSpeed > maxPitch - minPitch)
                 {
@@ -362,12 +405,9 @@ namespace Assets.Scripts.Entities
                 AI.Navigate();
             }
 
-            if (!IsPlayer && FireWeapons)
+            if (!IsPlayer && WeaponsController != null && (FireWeapons || (AI != null && AI.WantsFire)))
             {
-                if (WeaponsController != null)
-                {
-                    WeaponsController.Fire(0);
-                }
+                WeaponsController.Fire(FireWeapons ? 0 : -1);
             }
         }
         
@@ -395,7 +435,7 @@ namespace Assets.Scripts.Entities
             AudioSource explosionSource = _cacheManager.GetAudioSource(_gameObject, "xcar");
             if (explosionSource != null)
             {
-                explosionSource.volume = 0.9f;
+                GameAudioSettings.SetSfxVolume(explosionSource, 0.9f);
                 explosionSource.Play();
             }
 
@@ -446,7 +486,7 @@ namespace Assets.Scripts.Entities
 
         public void SetSpeed(int targetSpeed)
         {
-            _rigidBody.velocity = _transform.forward * targetSpeed;
+            _rigidBody.linearVelocity = _transform.forward * targetSpeed;
         }
 
         public bool AtFollowTarget()
@@ -472,6 +512,14 @@ namespace Assets.Scripts.Entities
             if (AI != null)
             {
                 AI.SetTargetPath(path, targetSpeed);
+            }
+        }
+
+        public void SetAttackTarget(WorldEntity target)
+        {
+            if (AI != null)
+            {
+                AI.SetAttackTarget(target);
             }
         }
 
@@ -536,7 +584,7 @@ namespace Assets.Scripts.Entities
                 _engineStartSound = _cacheManager.GetAudioSource(_gameObject, engineStartSound);
                 if (_engineStartSound != null)
                 {
-                    _engineStartSound.volume = 0.6f;
+                    GameAudioSettings.SetSfxVolume(_engineStartSound, 0.6f);
                 }
             }
 
@@ -551,7 +599,7 @@ namespace Assets.Scripts.Entities
                 if (_engineLoopSound != null)
                 {
                     _engineLoopSound.loop = true;
-                    _engineLoopSound.volume = 0.6f;
+                    GameAudioSettings.SetSfxVolume(_engineLoopSound, 0.6f);
 
                     if (EngineRunning)
                     {

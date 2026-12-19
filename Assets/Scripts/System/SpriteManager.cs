@@ -12,6 +12,11 @@ namespace Assets.Scripts.System
             get { return _instance ?? (_instance = new SpriteManager()); }
         }
 
+        public static void Reset()
+        {
+            _instance = null;
+        }
+
         private Dictionary<string, I76Sprite> _sprites;
         private Vdf _vdf;
         private CacheManager _cacheManager;

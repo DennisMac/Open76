@@ -1,7 +1,6 @@
 ﻿using Assets.Scripts.CarSystems;
 using Assets.Scripts.Entities;
 using UnityEngine;
-using UnityEngine.XR;
 
 namespace Assets.Scripts.Camera
 {
@@ -10,6 +9,9 @@ namespace Assets.Scripts.Camera
     {
         private SmoothFollow _smoothFollow;
         private Car _player;
+        private bool _defaultViewApplied;
+        private bool _cinematicActive;
+        private ChassisView _viewBeforeCinematic = ChassisView.ThirdPerson;
 
         public bool FirstPerson { get; private set; }
 
@@ -29,11 +31,6 @@ namespace Assets.Scripts.Camera
         // Update is called once per frame
         private void Update()
         {
-            if (!CameraManager.Instance.IsMainCameraActive)
-            {
-                return;
-            }
-
             if (_player == null)
             {
                 Transform target = _smoothFollow.Target;
@@ -42,21 +39,48 @@ namespace Assets.Scripts.Camera
                     _player = target.GetComponent<Car>();
                 }
             }
-            else
+
+            if (!CameraManager.Instance.IsMainCameraActive)
             {
-                if (!_player.Alive)
+                if (_player != null && !_cinematicActive)
                 {
-                    SetCameraThirdPerson();
-                    FirstPerson = false;
-                    return;
+                    _cinematicActive = true;
+                    _viewBeforeCinematic = FirstPerson ? ChassisView.FirstPerson : ChassisView.ThirdPerson;
+                    SetVisibleChassisModel(ChassisView.ThirdPerson);
                 }
+
+                return;
+            }
+
+            if (_cinematicActive)
+            {
+                _cinematicActive = false;
+                if (_viewBeforeCinematic == ChassisView.FirstPerson || !_defaultViewApplied)
+                {
+                    EnterCockpit();
+                    _defaultViewApplied = true;
+                }
+                else
+                {
+                    SetVisibleChassisModel(_viewBeforeCinematic);
+                }
+            }
+            else if (_player != null && !_defaultViewApplied)
+            {
+                EnterCockpit();
+                _defaultViewApplied = true;
+            }
+
+            if (_player != null && !_player.Alive)
+            {
+                SetCameraThirdPerson();
+                FirstPerson = false;
+                return;
             }
             
             if (Input.GetKeyDown(KeyCode.F1))
             {
-                SetCameraFirstPersonAtVLOCIndex(0);
-                SetVisibleChassisModel(ChassisView.FirstPerson);
-                FirstPerson = true;
+                EnterCockpit();
             }
             else if (Input.GetKeyDown(KeyCode.F2))
             {
@@ -94,11 +118,6 @@ namespace Assets.Scripts.Camera
                 FirstPerson = false;
             }
 
-            if(Input.GetKeyDown(KeyCode.R))
-            {
-                InputTracking.Recenter();
-            }
-
             if (FirstPerson)
             {
                 Quaternion targetRotation = Quaternion.Euler(-14, 0, 0);
@@ -130,6 +149,22 @@ namespace Assets.Scripts.Camera
             }
         }
 
+        private void EnterCockpit()
+        {
+            if (_player == null)
+            {
+                return;
+            }
+
+            if (!SetCameraFirstPersonAtVLOCIndex(0))
+            {
+                return;
+            }
+
+            SetVisibleChassisModel(ChassisView.FirstPerson);
+            FirstPerson = true;
+        }
+
         private void SetCameraThirdPerson()
         {
             _smoothFollow.Target = _player.transform;
@@ -139,7 +174,7 @@ namespace Assets.Scripts.Camera
             SetVisibleChassisModel(ChassisView.ThirdPerson);
         }
 
-        private void SetCameraFirstPersonAtVLOCIndex(int vlocIndex)
+        private bool SetCameraFirstPersonAtVLOCIndex(int vlocIndex)
         {
             int i = 0;
             Transform vloc = null;
@@ -158,13 +193,14 @@ namespace Assets.Scripts.Camera
             if (vloc == null)
             {
                 Debug.LogWarning("Cannot find VLOC with index " + vlocIndex);
-                return;
+                return false;
             }
 
             transform.parent = vloc;
             transform.localPosition = Vector3.zero;
             transform.localRotation = Quaternion.Euler(-14, 0, 0);
             _smoothFollow.enabled = false;
+            return true;
         }
 
         private void SetVisibleChassisModel(ChassisView chassisView)

@@ -1,4 +1,4 @@
-﻿using System;
+﻿using Assets.Scripts.System;
 
 namespace Assets.Scripts.Menus
 {
@@ -9,19 +9,20 @@ namespace Assets.Scripts.Menus
         public MenuDefinition BuildMenu(MenuController menuController)
         {
             _menuController = menuController;
+            GameAudioSettings.EnsureLoaded();
 
             return new MenuDefinition
             {
                 BackgroundFilename = "6audcon1",
                 MenuItems = new MenuItem[] {
                     new MenuBlank(),
-                    new MenuButton("Music Level", "3.00", Noop),
+                    new MenuButton("Music Level", GameAudioSettings.FormatLevel(GameAudioSettings.MusicLevel), CycleMusic),
                     new MenuBlank(),
                     new MenuBlank(),
-                    new MenuButton("SFX Level", "4.00", Noop),
+                    new MenuButton("SFX Level", GameAudioSettings.FormatLevel(GameAudioSettings.SfxLevel), CycleSfx),
                     new MenuBlank(),
                     new MenuBlank(),
-                    new MenuButton("Voice Level", "10.00", Noop),
+                    new MenuButton("Voice Level", GameAudioSettings.FormatLevel(GameAudioSettings.VoiceLevel), CycleVoice),
                     new MenuBlank(),
                     new MenuBlank(),
                     new MenuButton("Back", "", Back)
@@ -29,11 +30,24 @@ namespace Assets.Scripts.Menus
             };
         }
 
-        private void Noop()
+        private void CycleMusic()
         {
-            throw new NotImplementedException();
+            GameAudioSettings.CycleMusic();
+            _menuController.Redraw();
         }
-        
+
+        private void CycleSfx()
+        {
+            GameAudioSettings.CycleSfx();
+            _menuController.Redraw();
+        }
+
+        private void CycleVoice()
+        {
+            GameAudioSettings.CycleVoice();
+            _menuController.Redraw();
+        }
+
         public void Back()
         {
             _menuController.ShowMenu<OptionsMenu>();

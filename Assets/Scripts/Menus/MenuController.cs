@@ -1,4 +1,5 @@
-﻿using Assets.Scripts.System;
+﻿using Assets.Scripts.CarSystems.Ui;
+using Assets.Scripts.System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -16,6 +17,11 @@ namespace Assets.Scripts.Menus
 
         private IMenu _currentMenu;
 
+        public bool IsOpen
+        {
+            get { return _currentMenu != null; }
+        }
+
         // Use this for initialization
         private void Awake()
         {
@@ -28,6 +34,9 @@ namespace Assets.Scripts.Menus
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                if (MissionHud.CloseIfOpen())
+                    return;
+
                 if (_currentMenu != null)
                     _currentMenu.Back();
                 else
@@ -40,7 +49,7 @@ namespace Assets.Scripts.Menus
             _currentMenu = null;
 
             _canvasGroup.alpha = 0;
-            Time.timeScale = 1;
+            GameplayTime.Resume();
         }
 
         public void ShowMenu<T>() where T : IMenu, new()
@@ -52,7 +61,7 @@ namespace Assets.Scripts.Menus
 
             _canvasGroup.alpha = 1;
 
-            Time.timeScale = 0;
+            GameplayTime.Pause();
         }
 
         public void Redraw()

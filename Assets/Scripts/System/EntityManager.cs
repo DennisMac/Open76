@@ -50,5 +50,11 @@ namespace Assets.Scripts.System
 
             return car;
         }
+
+        public void Clear()
+        {
+            Cars.Clear();
+            _carLookup.Clear();
+        }
     }
 }

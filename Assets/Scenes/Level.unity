@@ -131,7 +131,6 @@ GameObject:
   m_Component:
   - component: {fileID: 802766081}
   - component: {fileID: 802766080}
-  - component: {fileID: 802766079}
   m_Layer: 0
   m_Name: MusicPlayer
   m_TagString: Untagged
@@ -139,19 +138,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &802766079
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 802766078}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2aa754c18b4306f488a8f6241c278891, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Filepath: 
 --- !u!82 &802766080
 AudioSource:
   m_ObjectHideFlags: 0
@@ -594,6 +580,7 @@ GameObject:
   - component: {fileID: 1211648313}
   - component: {fileID: 1211648319}
   - component: {fileID: 1211648318}
+  - component: {fileID: 1211648320}
   m_Layer: 0
   m_Name: Camera
   m_TagString: MainCamera
@@ -703,6 +690,18 @@ MonoBehaviour:
   Height: 4
   HeightDamping: 10
   RotationDamping: 3
+--- !u!114 &1211648320
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1211648312}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbca5db164730964593c7a40ea8de689, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1285842486
 GameObject:
   m_ObjectHideFlags: 0
@@ -1077,7 +1076,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76f779bb12e4ae04b95b0c2c559468b6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GamePath: E:\i76
+  GamePath: E:\GOG Galaxy\Games\Interstate 76
   MissionFile: m01.msn
   VcfToLoad: vppirna1.vcf
 --- !u!4 &1712330285

@@ -20,8 +20,20 @@ namespace Assets.Scripts.System.Fileparsers
             bool hasTransparency = false;
             using (Scripts.System.FastBinaryReader br = VirtualFilesystem.Instance.GetFileStream(filename))
             {
+                if (br == null)
+                {
+                    Debug.LogWarning("Map texture not found: " + filename);
+                    return null;
+                }
+
                 int width = br.ReadInt32();
                 int height = br.ReadInt32();
+                if (width <= 0 || height <= 0 || width > 4096 || height > 4096)
+                {
+                    Debug.LogWarning("Map texture has invalid size: " + filename + " (" + width + "x" + height + ")");
+                    return null;
+                }
+
                 int pixelSize = width * height;
                 texture = new Texture2D(width, height, format, true)
                 {
@@ -30,10 +42,15 @@ namespace Assets.Scripts.System.Fileparsers
                 };
 
                 int readLimit = (int)Math.Min(br.Length - br.Position, pixelSize);
+                Color32[] pixelBuffer = new Color32[pixelSize];
+                if (readLimit < pixelSize)
+                {
+                    Debug.LogWarning("Map texture is shorter than its declared size: " + filename + " (" + readLimit + " of " + pixelSize + " pixels)");
+                }
+
                 if (readLimit > 0)
                 {
                     byte[] paletteBytes = br.ReadBytes(readLimit);
-                    Color32[] pixelBuffer = new Color32[readLimit];
                     Color32[] maskBuffer = null;
                     bool maskCached = false;
                     
@@ -42,9 +59,9 @@ namespace Assets.Scripts.System.Fileparsers
                         for (int y = 0; y < height; ++y)
                         {
                             int colorIndex = x * height + y;
-                            if (colorIndex == readLimit)
+                            if (colorIndex >= readLimit)
                             {
-                                break;
+                                continue;
                             }
 
                             byte paletteIndex = paletteBytes[colorIndex];
@@ -67,7 +84,7 @@ namespace Assets.Scripts.System.Fileparsers
                                         }
                                         else
                                         {
-                                            maskBuffer = new Color32[readLimit];
+                                            maskBuffer = new Color32[pixelSize];
                                             maskBuffer[colorIndex].a = 255;
                                         }
                                     }

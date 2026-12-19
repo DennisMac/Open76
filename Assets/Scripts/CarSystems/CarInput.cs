@@ -1,4 +1,5 @@
 ﻿using Assets.Scripts.Camera;
+using Assets.Scripts.CarSystems.Ui;
 using Assets.Scripts.Entities;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace Assets.Scripts.CarSystems
 
         private void Update()
         {
-            if (!CameraManager.Instance.IsMainCameraActive || !_car.Alive)
+            if (!CameraManager.Instance.IsMainCameraActive || !_car.Alive || MissionHud.IsOpen)
             {
                 return;
             }

@@ -132,13 +132,32 @@ namespace Assets.Scripts.System
             if (!File.Exists(filePath))
                 return null;
 
-            var reader = new AudioFileReader(filePath);
-            var data = new float[reader.Length];
-            reader.Read(data, 0, data.Length);
+            using (var reader = new AudioFileReader(filePath))
+            {
+                int sampleCount = (int)(reader.Length / sizeof(float));
+                if (sampleCount <= 0)
+                {
+                    return null;
+                }
 
-            var audioClip = AudioClip.Create(filePath, data.Length, reader.WaveFormat.Channels, reader.WaveFormat.SampleRate, false);
-            audioClip.SetData(data, 0);
-            return audioClip;
+                var data = new float[sampleCount];
+                int samplesRead = 0;
+                while (samplesRead < sampleCount)
+                {
+                    int read = reader.Read(data, samplesRead, sampleCount - samplesRead);
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
+                    samplesRead += read;
+                }
+
+                int frames = samplesRead / reader.WaveFormat.Channels;
+                var audioClip = AudioClip.Create(filePath, frames, reader.WaveFormat.Channels, reader.WaveFormat.SampleRate, false);
+                audioClip.SetData(data, 0);
+                return audioClip;
+            }
         }
 
         public void ExtractAllMW2(string path)
@@ -202,7 +221,8 @@ namespace Assets.Scripts.System
         public FastBinaryReader GetFileStream(string filename)
         {
             string replacementFilePath;
-            if (filename.EndsWithFast(".msn") || filename.EndsWithFast(".ter"))
+            string lowerName = filename.ToLower();
+            if (lowerName.EndsWithFast(".msn") || lowerName.EndsWithFast(".ter"))
             {
                 string missionDir = Path.Combine(_game.GamePath, "MISSIONS");
                 if (!Directory.Exists(missionDir))
@@ -210,6 +230,10 @@ namespace Assets.Scripts.System
                     missionDir = Path.Combine(_game.GamePath, "miss8");
                 }
                 replacementFilePath = Path.Combine(missionDir, filename);
+            }
+            else if (lowerName.EndsWithFast(".npt"))
+            {
+                replacementFilePath = FindNotepadFile(filename);
             }
             else
             {
@@ -228,6 +252,23 @@ namespace Assets.Scripts.System
             }
             
             return null;
+        }
+
+        private string FindNotepadFile(string filename)
+        {
+            string addonPath = Path.Combine(Path.Combine(_game.GamePath, "ADDON"), filename);
+            if (File.Exists(addonPath))
+            {
+                return addonPath;
+            }
+
+            string missionsPath = Path.Combine(Path.Combine(_game.GamePath, "MISSIONS"), filename);
+            if (File.Exists(missionsPath))
+            {
+                return missionsPath;
+            }
+
+            return Path.Combine(Path.Combine(_game.GamePath, "miss8"), filename);
         }
         
         private FastBinaryReader GetDataStream(ZFSFileInfo fileInfo)

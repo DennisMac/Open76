@@ -9,7 +9,7 @@ namespace Assets.Scripts.System
     public class RoadManager
     {
         public readonly List<Road> Roads;
-        private readonly Transform _worldTransform;
+        private Transform _worldTransform;
         private readonly List<Road> _pointBuffer;
 
         private static RoadManager _instance;
@@ -25,6 +25,16 @@ namespace Assets.Scripts.System
 
                 return _instance;
             }
+        }
+
+        public static void Reset()
+        {
+            _instance = null;
+        }
+
+        public void SetWorld(Transform worldTransform)
+        {
+            _worldTransform = worldTransform;
         }
 
         public List<Road> GetRoadsAroundPoint(Vector3 worldPoint)

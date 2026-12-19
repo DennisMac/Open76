@@ -31,6 +31,11 @@ namespace Assets.Scripts.CarSystems
         private Car _followTarget;
         private int _followXOffset;
         private Vector2 _lastRoadOffset;
+        private WorldEntity _attackTarget;
+        private float _stuckTimer;
+        private float _reverseTimer;
+
+        public bool WantsFire { get; private set; }
 
         public CarAI(Car controller)
         {
@@ -44,6 +49,11 @@ namespace Assets.Scripts.CarSystems
         public void Sit()
         {
             _currentPath = null;
+            _followTarget = null;
+            _attackTarget = null;
+            WantsFire = false;
+            _carPhysics.Throttle = 0.0f;
+            _carPhysics.Brake = 1.0f;
         }
 
         public void DrawGizmos()
@@ -73,6 +83,14 @@ namespace Assets.Scripts.CarSystems
 
         public void Navigate()
         {
+            WantsFire = false;
+
+            if (_attackTarget != null)
+            {
+                NavigateAttack();
+                return;
+            }
+
             float adjustedTargetSpeed = _targetSpeed;
 
             if (_followTarget != null)
@@ -105,7 +123,7 @@ namespace Assets.Scripts.CarSystems
             pos2D.x = pos.x - _lastRoadOffset.x;
             pos2D.y = pos.z - _lastRoadOffset.y;
 
-            float velocity = _rigidBody.velocity.magnitude;
+            float velocity = _rigidBody.linearVelocity.magnitude;
             float distanceTreshold = Constants.PathMinDistanceTreshold;
 
             // Find the closest road point.
@@ -244,6 +262,7 @@ namespace Assets.Scripts.CarSystems
         {
             _targetSpeed = targetSpeed;
             _followXOffset = xOffset;
+            _attackTarget = null;
 
             if (_followTarget == car)
             {
@@ -261,9 +280,19 @@ namespace Assets.Scripts.CarSystems
             _followTarget = car;
         }
 
+        public void SetAttackTarget(WorldEntity target)
+        {
+            _followTarget = null;
+            _currentPath = null;
+            _currentRoad = null;
+            _controller.Arrived = false;
+            _attackTarget = target != null && target.Alive ? target : null;
+        }
+
         public void SetTargetPath(FSMPath path, int targetSpeed)
         {
             _followTarget = null;
+            _attackTarget = null;
 
             // Ignore instruction if path is the current path.
             if (path == _currentPath)
@@ -349,6 +378,92 @@ namespace Assets.Scripts.CarSystems
             }
 
             return false;
+        }
+
+        private void NavigateAttack()
+        {
+            if (_attackTarget == null || !_attackTarget.Alive)
+            {
+                _attackTarget = null;
+                _carPhysics.Throttle = 0.0f;
+                _carPhysics.Brake = 1.0f;
+                return;
+            }
+
+            Vector3 targetPos = _attackTarget.transform.position;
+            Vector3 toTarget = targetPos - _transform.position;
+            toTarget.y = 0.0f;
+            float distance = toTarget.magnitude;
+            Vector3 aim = toTarget.sqrMagnitude > 0.01f ? toTarget.normalized : _transform.forward;
+
+            Car targetCar = _attackTarget as Car;
+            if (targetCar != null)
+            {
+                Rigidbody targetBody = targetCar.GetComponent<Rigidbody>();
+                if (targetBody != null)
+                {
+                    aim = (targetPos + targetBody.linearVelocity * 0.35f - _transform.position);
+                    aim.y = 0.0f;
+                    if (aim.sqrMagnitude > 0.01f)
+                    {
+                        aim.Normalize();
+                    }
+                }
+            }
+
+            float facing = Vector3.Dot(_transform.forward, aim);
+            float velocity = _rigidBody.linearVelocity.magnitude;
+            float desiredSpeed = distance > 45f ? 32f : (distance > 18f ? 18f : 8f);
+            if (_controller.Skill2 >= 4)
+            {
+                desiredSpeed *= 0.85f;
+            }
+
+            if (_reverseTimer > 0.0f)
+            {
+                _reverseTimer -= Time.deltaTime;
+                _carPhysics.Throttle = 1.0f;
+                _carPhysics.Brake = 0.0f;
+                SteerToward(_transform.right);
+                return;
+            }
+
+            if (velocity < 1.5f && distance > 12f)
+            {
+                _stuckTimer += Time.deltaTime;
+                if (_stuckTimer > 2.0f)
+                {
+                    _reverseTimer = 1.2f;
+                    _stuckTimer = 0.0f;
+                }
+            }
+            else
+            {
+                _stuckTimer = 0.0f;
+            }
+
+            _carPhysics.Throttle = velocity < desiredSpeed ? 1.0f : 0.0f;
+            _carPhysics.Brake = velocity > desiredSpeed + 6.0f ? 1.0f : 0.0f;
+            SteerToward(aim);
+
+            float fireCone = _controller.Skill2 >= 4 ? 0.92f : 0.82f;
+            WantsFire = facing > fireCone && distance < 220f;
+        }
+
+        private void SteerToward(Vector3 worldDirection)
+        {
+            Vector3 flat = worldDirection;
+            flat.y = 0.0f;
+            if (flat.sqrMagnitude < 0.001f)
+            {
+                _carPhysics.Steer = 0.0f;
+                return;
+            }
+
+            flat.Normalize();
+            float dot = Vector3.Dot(_transform.right, flat) * SteeringSensitivity;
+            _steerAngle = Mathf.SmoothDampAngle(_steerAngle, dot, ref _angleVelocity, 0.1f);
+            _carPhysics.Steer = _steerAngle;
         }
     }
 }

@@ -1,42 +1,99 @@
 ﻿#if UNITY_EDITOR
-using Assets.Scripts.Camera;
 using UnityEngine;
 using UnityEditor;
 
 namespace Assets.Scripts.System
 {
-    // Small helper script to attach an AudioListener to the scene view camera so that sound plays correctly in Scene View.
+    // Unity's Scene View camera also has an AudioListener. Keep exactly one listener enabled.
     [ExecuteInEditMode]
+    [DefaultExecutionOrder(1000)]
     public class SceneViewAudioHelper : MonoBehaviour
     {
-        private AudioListener _audioListener;
-        private UnityEngine.Camera _sceneCamera;
-        private UnityEngine.Camera _lastCamera;
-
         private void Awake()
         {
-            _sceneCamera = ((SceneView)SceneView.sceneViews[0]).camera;
-            _audioListener = _sceneCamera.gameObject.AddComponent<AudioListener>();
-            _audioListener.enabled = false;
+            EnforceSingleListener();
         }
 
-        private void Update()
+        private void LateUpdate()
         {
-            UnityEngine.Camera currentCamera = UnityEngine.Camera.current;
-            if (currentCamera != null)
+            EnforceSingleListener();
+        }
+
+        private void OnDestroy()
+        {
+            SetSceneListenersEnabled(false);
+        }
+
+        public static void EnforceSingleListener()
+        {
+            bool sceneViewFocused = EditorWindow.focusedWindow is SceneView;
+            AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            AudioListener gameKeep = ChooseGameListener(listeners);
+
+            for (int i = 0; i < listeners.Length; i++)
             {
-                _lastCamera = currentCamera;
+                AudioListener listener = listeners[i];
+                if (listener == null)
+                {
+                    continue;
+                }
+
+                if (IsSceneListener(listener))
+                {
+                    listener.enabled = sceneViewFocused;
+                }
+                else
+                {
+                    listener.enabled = !sceneViewFocused && listener == gameKeep;
+                }
+            }
+        }
+
+        private static AudioListener ChooseGameListener(AudioListener[] listeners)
+        {
+            AudioListener fallback = null;
+            for (int i = 0; i < listeners.Length; i++)
+            {
+                AudioListener listener = listeners[i];
+                if (listener == null || IsSceneListener(listener))
+                {
+                    continue;
+                }
+
+                UnityEngine.Camera camera = listener.GetComponent<UnityEngine.Camera>();
+                if (camera != null && camera.CompareTag("MainCamera"))
+                {
+                    return listener;
+                }
+
+                if (fallback == null && camera != null)
+                {
+                    fallback = listener;
+                }
+                else if (fallback == null)
+                {
+                    fallback = listener;
+                }
             }
 
-            if (_lastCamera == _sceneCamera || currentCamera == _sceneCamera)
+            return fallback;
+        }
+
+        private static bool IsSceneListener(AudioListener listener)
+        {
+            UnityEngine.Camera camera = listener.GetComponent<UnityEngine.Camera>();
+            return camera != null && camera.cameraType == CameraType.SceneView;
+        }
+
+        private static void SetSceneListenersEnabled(bool enabled)
+        {
+            AudioListener[] listeners = Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < listeners.Length; i++)
             {
-                CameraManager.Instance.AudioEnabled = false;
-                _audioListener.enabled = true;
-            }
-            else
-            {
-                _audioListener.enabled = false;
-                CameraManager.Instance.AudioEnabled = true;
+                if (listeners[i] != null && IsSceneListener(listeners[i]))
+                {
+                    listeners[i].enabled = enabled;
+                }
             }
         }
     }

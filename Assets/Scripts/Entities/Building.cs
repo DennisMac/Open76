@@ -7,6 +7,7 @@ namespace Assets.Scripts.Entities
     public class Building : WorldEntity
     {
         private int _health;
+        private int _startHealth;
         private Sdf _sdf;
         private GameObject _wreckedObject;
 
@@ -16,10 +17,24 @@ namespace Assets.Scripts.Entities
             get { return _health > 0; }
         }
 
+        public override int HealthPercent
+        {
+            get
+            {
+                if (_startHealth <= 0)
+                {
+                    return Alive ? 100 : 0;
+                }
+
+                return Mathf.Clamp(_health * 100 / _startHealth, 0, 100);
+            }
+        }
+
         public void Initialise(Sdf sdf, GameObject wreckedObject)
         {
             _sdf = sdf;
-            _health = (int)sdf.Health;
+            _startHealth = (int)sdf.Health;
+            _health = _startHealth;
             _wreckedObject = wreckedObject;
         }
 

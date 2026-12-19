@@ -93,7 +93,7 @@ namespace Assets.Scripts.System
             }
 
             AudioSource audioSource = rootObject.AddComponent<AudioSource>();
-            audioSource.volume = maxVolume;
+            GameAudioSettings.SetSfxVolume(audioSource, maxVolume);
             audioSource.playOnAwake = false;
             audioSource.clip = audioClip;
 

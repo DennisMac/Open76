@@ -4,6 +4,9 @@ namespace Assets.Scripts.CarSystems
 {
     public class RaySusp : MonoBehaviour
     {
+        private const float RayPad = 1.0f;
+        private static readonly RaycastHit[] Hits = new RaycastHit[12];
+
         public float SpringLength;
         public bool Grounded;
         public float SpringConstant;
@@ -35,15 +38,48 @@ namespace Assets.Scripts.CarSystems
 
         private void SpringPhysics()
         {
-            float springNow = SpringLength;
-            if (Physics.Raycast(transform.position, -transform.up, out RaycastHit rayHit, SpringLength))
+            if (_rigidbody == null)
             {
-                springNow = rayHit.distance; // * Random.Range(0.7f, 1.0f);  //for rough terrain
-                Grounded = true;
+                _rigidbody = GetComponentInParent<Rigidbody>();
             }
-            else
+
+            if (_rigidbody == null || _wheelGraphic == null)
             {
-                Grounded = false;
+                return;
+            }
+
+            float springNow = SpringLength;
+            Grounded = false;
+
+            Vector3 origin = transform.position + transform.up * RayPad;
+            float maxDistance = SpringLength + RayPad;
+            int hitCount = Physics.RaycastNonAlloc(origin, -transform.up, Hits, maxDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < hitCount; ++i)
+            {
+                RaycastHit hit = Hits[i];
+                if (hit.rigidbody == _rigidbody)
+                {
+                    continue;
+                }
+
+                if (hit.distance < bestDistance)
+                {
+                    bestDistance = hit.distance;
+                }
+            }
+
+            if (bestDistance < float.MaxValue)
+            {
+                springNow = Mathf.Max(0.0f, bestDistance - RayPad);
+                if (springNow <= SpringLength)
+                {
+                    Grounded = true;
+                }
+                else
+                {
+                    springNow = SpringLength;
+                }
             }
 
             // Mathf.Max(0, springNow * (1.0f - Pressure));

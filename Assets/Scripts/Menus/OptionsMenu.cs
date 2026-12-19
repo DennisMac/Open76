@@ -1,4 +1,9 @@
-﻿namespace Assets.Scripts.Menus
+﻿using Assets.Scripts.Camera;
+using Assets.Scripts.System;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Assets.Scripts.Menus
 {
     internal class OptionsMenu : IMenu
     {
@@ -12,7 +17,7 @@
             {
                 BackgroundFilename = "6mainmn1",
                 MenuItems = new MenuItem[] {
-                    new MenuButton("Abort Mission", "$6.78", Back),
+                    new MenuButton("Abort Mission", "", AbortMission),
                     new MenuBlank(),
                     new MenuButton("Graphic Detail", "$8.98", menuController.ShowMenu<GraphicsMenu>),
                     new MenuButton("Audio Control", "$9.01", menuController.ShowMenu<AudioControlMenu>),
@@ -25,6 +30,19 @@
         public void Back()
         {
             _menuController.CloseMenu();
+        }
+
+        private void AbortMission()
+        {
+            GameplayTime.Reset();
+            Game.Instance.LevelName = null;
+
+            CameraManager.Instance.Destroy();
+            RoadManager.Reset();
+            SpriteManager.Reset();
+            EntityManager.Instance.Clear();
+
+            SceneManager.LoadScene("MainMenu");
         }
     }
 }
