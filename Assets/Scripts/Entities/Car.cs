@@ -37,6 +37,12 @@ namespace Assets.Scripts.Entities
         private int _currentVehicleHealthGroup;
         private int _healthUpdateDepth;
         private bool _survivedDestruction;
+        private bool _gliding;
+        private bool _glidePhysicsEnabled;
+        private bool _glideDetectCollisions;
+        private RigidbodyInterpolation _glideInterpolation;
+        private Collider[] _glideColliders;
+        private bool[] _glideColliderEnabled;
         private AudioSource _engineStartSound;
         private AudioSource _engineLoopSound;
         private bool _engineStarting;
@@ -437,6 +443,11 @@ namespace Assets.Scripts.Entities
         {
             if (!Alive)
             {
+                if (_gliding)
+                {
+                    EndGlide();
+                }
+
                 return;
             }
 
@@ -485,16 +496,22 @@ namespace Assets.Scripts.Entities
                 RadarPanel.Update();
             }
 
-            if (IsPlayer && DebugTimeControl.PlayerAutopilotActive && CameraManager.Instance.IsMainCameraActive)
+            bool glide = IsPlayer && DebugTimeControl.PlayerAutopilotActive && CameraManager.Instance.IsMainCameraActive;
+            if (glide)
             {
-                if (!EngineRunning)
+                if (!_gliding)
                 {
-                    ToggleEngine();
+                    BeginGlide();
                 }
 
-                AI.FollowBehind(CarAI.FindTaurus(), 4f);
+                UpdateGlide();
             }
-            else if (!IsPlayer || !CameraManager.Instance.IsMainCameraActive)
+            else if (_gliding)
+            {
+                EndGlide();
+            }
+
+            if (!glide && (!IsPlayer || !CameraManager.Instance.IsMainCameraActive))
             {
                 AI.Navigate();
             }
@@ -583,6 +600,162 @@ namespace Assets.Scripts.Entities
             _rigidBody.linearVelocity = _transform.forward * targetSpeed;
         }
 
+        private void BeginGlide()
+        {
+            _gliding = true;
+            _glidePhysicsEnabled = _carPhysics != null && _carPhysics.enabled;
+            _glideDetectCollisions = _rigidBody.detectCollisions;
+            _glideInterpolation = _rigidBody.interpolation;
+
+            if (_carPhysics != null)
+            {
+                _carPhysics.Throttle = 0f;
+                _carPhysics.Brake = 0f;
+                _carPhysics.Steer = 0f;
+                _carPhysics.enabled = false;
+            }
+
+            _glideColliders = GetComponentsInChildren<Collider>();
+            _glideColliderEnabled = new bool[_glideColliders.Length];
+            for (int i = 0; i < _glideColliders.Length; ++i)
+            {
+                _glideColliderEnabled[i] = _glideColliders[i] != null && _glideColliders[i].enabled;
+                if (_glideColliders[i] != null)
+                {
+                    _glideColliders[i].enabled = false;
+                }
+            }
+
+            _rigidBody.linearVelocity = Vector3.zero;
+            _rigidBody.angularVelocity = Vector3.zero;
+            _rigidBody.detectCollisions = false;
+            _rigidBody.interpolation = RigidbodyInterpolation.None;
+            _rigidBody.isKinematic = true;
+        }
+
+        private void UpdateGlide()
+        {
+            const float hoverHeight = 4f;
+            const float followLengths = 4f;
+
+            Vector3 position = _transform.position;
+            Vector3 slot = position;
+            Vector3 travel = _transform.forward;
+            float targetSpeed = 20f;
+
+            Car taurus = CarAI.FindTaurus();
+            if (taurus != null && taurus.Alive)
+            {
+                CarAI.GetFollowSlot(taurus, followLengths, out slot, out travel, out targetSpeed);
+            }
+
+            slot.y = GlideGroundHeight(slot.x, slot.z, position.y) + hoverHeight;
+
+            Vector3 flatDelta = slot - position;
+            flatDelta.y = 0f;
+            float distance = flatDelta.magnitude;
+            float speed = Mathf.Max(targetSpeed, 16f);
+            if (distance > 8f)
+            {
+                speed = Mathf.Max(speed, targetSpeed + 24f);
+            }
+
+            if (distance > 40f)
+            {
+                speed = Mathf.Max(speed, distance * 2f);
+            }
+
+            Vector3 next = Vector3.MoveTowards(position, slot, speed * Time.deltaTime);
+            float hoverY = GlideGroundHeight(next.x, next.z, position.y) + hoverHeight;
+            next.y = Mathf.MoveTowards(position.y, hoverY, 30f * Time.deltaTime);
+
+            Vector3 face = distance > 2f ? flatDelta : travel;
+            face.y = 0f;
+            Quaternion rotation = _transform.rotation;
+            if (face.sqrMagnitude > 0.01f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(face.normalized, Vector3.up);
+                rotation = Quaternion.Slerp(_transform.rotation, targetRotation, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            }
+
+            _rigidBody.position = next;
+            _rigidBody.rotation = rotation;
+            _transform.SetPositionAndRotation(next, rotation);
+        }
+
+        private void EndGlide()
+        {
+            Vector3 position = _transform.position;
+            position.y = GlideGroundHeight(position.x, position.z, position.y) + 0.4f;
+
+            Vector3 face = _transform.forward;
+            face.y = 0f;
+            Quaternion rotation = face.sqrMagnitude > 0.01f
+                ? Quaternion.LookRotation(face.normalized, Vector3.up)
+                : _transform.rotation;
+
+            _rigidBody.position = position;
+            _rigidBody.rotation = rotation;
+            _transform.SetPositionAndRotation(position, rotation);
+            Physics.SyncTransforms();
+
+            if (_glideColliders != null)
+            {
+                for (int i = 0; i < _glideColliders.Length; ++i)
+                {
+                    if (_glideColliders[i] != null)
+                    {
+                        _glideColliders[i].enabled = _glideColliderEnabled[i];
+                    }
+                }
+            }
+
+            _rigidBody.isKinematic = false;
+            _rigidBody.detectCollisions = _glideDetectCollisions;
+            _rigidBody.interpolation = _glideInterpolation;
+
+            Vector3 velocity = rotation * Vector3.forward * 0f;
+            Car taurus = CarAI.FindTaurus();
+            if (taurus != null && taurus.Alive)
+            {
+                Rigidbody taurusBody = taurus.GetComponent<Rigidbody>();
+                if (taurusBody != null)
+                {
+                    Vector3 taurusVelocity = taurusBody.linearVelocity;
+                    taurusVelocity.y = 0f;
+                    velocity = rotation * Vector3.forward * taurusVelocity.magnitude;
+                }
+            }
+
+            _rigidBody.linearVelocity = velocity;
+            _rigidBody.angularVelocity = Vector3.zero;
+
+            if (_carPhysics != null)
+            {
+                _carPhysics.enabled = _glidePhysicsEnabled;
+                _carPhysics.Throttle = 0f;
+                _carPhysics.Brake = 0f;
+                _carPhysics.Steer = 0f;
+            }
+
+            _gliding = false;
+            _glideColliders = null;
+            _glideColliderEnabled = null;
+        }
+
+        private static float GlideGroundHeight(float x, float z, float fallbackY)
+        {
+            Vector3 origin = new Vector3(x, 1000f, z);
+            int terrainMask = LayerMask.GetMask("Terrain");
+            if (Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 2000f, terrainMask, QueryTriggerInteraction.Ignore))
+            {
+                return hit.point.y;
+            }
+
+            float ground = Utils.GroundHeightAtPoint(x, z);
+            return ground != 0f ? ground : fallbackY;
+        }
+
         public void TeleportTo(Vector3 position, Quaternion rotation, int targetSpeed)
         {
             // Interpolated bodies can snap back if only the transform is moved.
@@ -591,8 +764,11 @@ namespace Assets.Scripts.Entities
             _rigidBody.position = position;
             _rigidBody.rotation = rotation;
             _transform.SetPositionAndRotation(position, rotation);
-            _rigidBody.linearVelocity = rotation * Vector3.forward * targetSpeed;
-            _rigidBody.angularVelocity = Vector3.zero;
+            if (!_rigidBody.isKinematic)
+            {
+                _rigidBody.linearVelocity = rotation * Vector3.forward * targetSpeed;
+                _rigidBody.angularVelocity = Vector3.zero;
+            }
             _rigidBody.interpolation = interpolation;
             Physics.SyncTransforms();
             Arrived = false;

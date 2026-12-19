@@ -96,27 +96,14 @@ namespace Assets.Scripts.CarSystems
             return allied;
         }
 
-        public void FollowBehind(Car target, float followLengths)
+        public static void GetFollowSlot(Car target, float followLengths, out Vector3 slot, out Vector3 travel, out float targetSpeed)
         {
-            WantsFire = false;
-            if (_carPhysics == null)
-            {
-                return;
-            }
-
-            if (target == null || !target.Alive)
-            {
-                _carPhysics.Throttle = 0.0f;
-                _carPhysics.Brake = 1.0f;
-                _carPhysics.Steer = 0.0f;
-                return;
-            }
-
             Rigidbody targetBody = target.GetComponent<Rigidbody>();
             Vector3 targetVelocity = targetBody != null ? targetBody.linearVelocity : Vector3.zero;
             targetVelocity.y = 0.0f;
+            targetSpeed = targetVelocity.magnitude;
 
-            Vector3 travel = targetVelocity.sqrMagnitude > 1.0f ? targetVelocity.normalized : target.transform.forward;
+            travel = targetVelocity.sqrMagnitude > 1.0f ? targetVelocity.normalized : target.transform.forward;
             travel.y = 0.0f;
             if (travel.sqrMagnitude < 0.001f)
             {
@@ -127,44 +114,10 @@ namespace Assets.Scripts.CarSystems
                 travel.Normalize();
             }
 
-            float gap = CarLength(target) * followLengths;
-            Vector3 slot = target.transform.position - travel * gap;
-            Vector3 toSlot = slot - _transform.position;
-            toSlot.y = 0.0f;
-
-            Vector3 playerVelocity = _rigidBody.linearVelocity;
-            playerVelocity.y = 0.0f;
-            float playerSpeed = playerVelocity.magnitude;
-            float targetSpeed = targetVelocity.magnitude;
-            float slotDistance = toSlot.magnitude;
-
-            Vector3 fromTarget = _transform.position - target.transform.position;
-            fromTarget.y = 0.0f;
-            float behindDistance = Vector3.Dot(-fromTarget, travel);
-
-            float desiredSpeed = targetSpeed;
-            if (behindDistance < gap - 1.5f || slotDistance < 3.0f && behindDistance < gap)
-            {
-                desiredSpeed = Mathf.Max(0.0f, targetSpeed - 8.0f);
-            }
-            else if (slotDistance > 6.0f)
-            {
-                desiredSpeed = targetSpeed + 18.0f;
-            }
-
-            _carPhysics.Throttle = playerSpeed < desiredSpeed ? 1.0f : 0.0f;
-            _carPhysics.Brake = playerSpeed > desiredSpeed + 3.0f ? 1.0f : 0.0f;
-            if (behindDistance < gap - 1.5f && playerSpeed > 1.0f)
-            {
-                _carPhysics.Throttle = 0.0f;
-                _carPhysics.Brake = 1.0f;
-            }
-
-            Vector3 aim = slotDistance > 1.0f ? toSlot : travel;
-            SteerToward(aim);
+            slot = target.transform.position - travel * (CarLength(target) * followLengths);
         }
 
-        private static float CarLength(Car car)
+        public static float CarLength(Car car)
         {
             Collider[] colliders = car.GetComponentsInChildren<Collider>();
             float length = 0.0f;
