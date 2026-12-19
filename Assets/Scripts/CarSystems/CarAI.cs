@@ -12,6 +12,7 @@ namespace Assets.Scripts.CarSystems
         private const float FollowDistanceTreshold = 10f;
         private const float SteeringSensitivity = 1.5f;
         private const float RoadOffsetDistance = 2f;
+        private const float FighterEngageRange = 220f;
 
         private readonly Car _controller;
         private readonly CarPhysics _carPhysics;
@@ -84,6 +85,7 @@ namespace Assets.Scripts.CarSystems
         public void Navigate()
         {
             WantsFire = false;
+            PreferNearbyFighters();
 
             if (_attackTarget != null)
             {
@@ -379,6 +381,79 @@ namespace Assets.Scripts.CarSystems
             }
 
             return false;
+        }
+
+        private void PreferNearbyFighters()
+        {
+            if (_controller.IsPlayer)
+            {
+                return;
+            }
+
+            Car player = FindPlayer();
+            if (player == null)
+            {
+                return;
+            }
+
+            int playerTeam = player.TeamId & 7;
+            int myTeam = _controller.TeamId & 7;
+            if (playerTeam == 0 || myTeam == 0 || myTeam == playerTeam)
+            {
+                return;
+            }
+
+            Car fighter = FindNearestFighter(playerTeam, FighterEngageRange);
+            if (fighter == null || _attackTarget == fighter)
+            {
+                return;
+            }
+
+            SetAttackTarget(fighter);
+        }
+
+        private static Car FindPlayer()
+        {
+            foreach (Car car in EntityManager.Instance.Cars)
+            {
+                if (car != null && car.IsPlayer && car.Alive)
+                {
+                    return car;
+                }
+            }
+
+            return null;
+        }
+
+        private Car FindNearestFighter(int playerTeam, float range)
+        {
+            Car best = null;
+            float bestDistance = range * range;
+            Vector3 origin = _transform.position;
+
+            foreach (Car other in EntityManager.Instance.Cars)
+            {
+                if (other == null || other == _controller || !other.Alive)
+                {
+                    continue;
+                }
+
+                int otherTeam = other.TeamId & 7;
+                if (!other.IsPlayer && otherTeam != playerTeam)
+                {
+                    continue;
+                }
+
+                Vector3 offset = other.transform.position - origin;
+                float distance = offset.x * offset.x + offset.z * offset.z;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = other;
+                }
+            }
+
+            return best;
         }
 
         private void NavigateAttack()
