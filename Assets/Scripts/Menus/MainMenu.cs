@@ -200,12 +200,14 @@ namespace Assets.Scripts.Menus
         private void OnTraining()
         {
             PlayerCarState.Clear();
+            SalvageInventory.Clear();
             StartCoroutine(LevelLoader.Instance.LoadLevel("a01.msn"));
         }
 
         private void OnNewTrip()
         {
             PlayerCarState.Clear();
+            SalvageInventory.Clear();
             StartCoroutine(LevelLoader.Instance.LoadLevel("t01.msn"));
         }
 

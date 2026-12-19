@@ -57,6 +57,7 @@ namespace Assets.Scripts.Entities
         public Vdf Vdf { get; private set; }
         public Vcf Vcf { get; private set; }
         public string VcfFilename { get; set; }
+        private bool _salvageCollected;
 
         public override bool Alive
         {
@@ -98,6 +99,16 @@ namespace Assets.Scripts.Entities
 
         private int GetComponentHealth(SystemType healthType)
         {
+            return _vehicleHitPoints[(int)healthType];
+        }
+
+        public int GetPartHealth(SystemType healthType)
+        {
+            if (_vehicleHitPoints == null)
+            {
+                return 0;
+            }
+
             return _vehicleHitPoints[(int)healthType];
         }
 
@@ -641,6 +652,12 @@ namespace Assets.Scripts.Entities
             }
 
             AI = null;
+
+            if (!_salvageCollected)
+            {
+                _salvageCollected = true;
+                SalvageInventory.CollectWreck(this);
+            }
 
             if (WeaponsController != null)
             {

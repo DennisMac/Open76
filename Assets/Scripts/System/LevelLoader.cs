@@ -328,6 +328,8 @@ namespace Assets.Scripts.System
                 PlayerCarState.CaptureMissionStart(playerCar);
             }
 
+            SalvageInventory.BeginMission(msnFilename);
+
             MissionFlow missionFlow = Object.FindFirstObjectByType<MissionFlow>();
             if (missionFlow != null)
             {

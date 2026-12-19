@@ -118,6 +118,16 @@ namespace Assets.Scripts.System
 
             yield return MissionMovie.Play(_outroMovie);
 
+            if (SalvageInventory.ShowsSalvageScreen(_missionFile))
+            {
+                SalvageInventory.PrepareOffer(_missionFile);
+                yield return SalvageScreen.Show();
+            }
+            else
+            {
+                SalvageInventory.PrepareOffer(_missionFile);
+            }
+
             string nextMission = TripCampaign.NextMission(_missionFile);
             if (!string.IsNullOrEmpty(nextMission))
             {
@@ -127,6 +137,7 @@ namespace Assets.Scripts.System
             }
 
             PlayerCarState.Clear();
+            SalvageInventory.Clear();
 
             yield return ReturnToMenu();
         }
@@ -136,6 +147,7 @@ namespace Assets.Scripts.System
             _finishing = true;
             BlocksInput = true;
             PlayerCarState.PrepareRetry();
+            SalvageInventory.PrepareRetry();
             yield return LoadMission(_missionFile);
         }
 
@@ -149,6 +161,7 @@ namespace Assets.Scripts.System
             _finishing = true;
             BlocksInput = true;
             PlayerCarState.Clear();
+            SalvageInventory.Clear();
             LeaveLevel();
             Game.Instance.LevelName = null;
             SceneManager.LoadScene("MainMenu");

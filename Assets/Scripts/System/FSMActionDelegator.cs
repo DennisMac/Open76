@@ -659,6 +659,16 @@ namespace Assets.Scripts.System
                         Car car = entity != null && entity.Object != null ? entity.Object.GetComponent<Car>() : null;
                         return car != null && car.GroovesFault ? 1 : 0;
                     }
+                case "salvage":
+                    {
+                        int soundId = args.Count > 0 ? args.Dequeue().Value : -1;
+                        if (fsmRunner.FSM != null && fsmRunner.FSM.SoundClipTable != null &&
+                            soundId >= 0 && soundId < fsmRunner.FSM.SoundClipTable.Length)
+                        {
+                            SalvageInventory.AddScriptPart(fsmRunner.FSM.SoundClipTable[soundId]);
+                        }
+                    }
+                    break;
                 default:
                     Debug.LogWarning("FSM action not implemented: " + actionName + " @ " + (machine.IP-1));
                     break;
