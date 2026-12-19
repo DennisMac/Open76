@@ -34,6 +34,10 @@ namespace Assets.Scripts.Menus
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
+                MissionFlow missionFlow = FindFirstObjectByType<MissionFlow>();
+                if (missionFlow != null && missionFlow.HandleEscape())
+                    return;
+
                 if (MissionHud.CloseIfOpen())
                     return;
 

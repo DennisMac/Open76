@@ -74,6 +74,14 @@ namespace Assets.Scripts.CarSystems.Ui
             }
         }
 
+        public static void HideResult()
+        {
+            if (_instance != null && _instance._resultObject != null)
+            {
+                _instance._resultObject.SetActive(false);
+            }
+        }
+
         private void Awake()
         {
             _instance = this;
@@ -280,7 +288,7 @@ namespace Assets.Scripts.CarSystems.Ui
                 resultTransform.anchorMin = new Vector2(0.5f, 0.82f);
                 resultTransform.anchorMax = new Vector2(0.5f, 0.82f);
                 resultTransform.pivot = new Vector2(0.5f, 0.5f);
-                resultTransform.sizeDelta = new Vector2(640f, 64f);
+                resultTransform.sizeDelta = new Vector2(640f, 96f);
 
                 _resultText = _resultObject.AddComponent<Text>();
                 _resultText.font = _font;
@@ -292,7 +300,7 @@ namespace Assets.Scripts.CarSystems.Ui
             }
 
             _resultText.color = succeeded ? new Color(0.85f, 0.95f, 0.55f, 1f) : new Color(0.95f, 0.45f, 0.35f, 1f);
-            _resultText.text = text;
+            _resultText.text = succeeded ? text : text + "\nR retry    Esc menu";
             _resultObject.SetActive(true);
             _resultObject.transform.SetAsLastSibling();
             GameplayTime.Pause();

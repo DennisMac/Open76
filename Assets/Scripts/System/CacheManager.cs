@@ -667,6 +667,7 @@ namespace Assets.Scripts.System
             _materialCache.Clear();
             _sdfCache.Clear();
             MeshCache.Clear();
+            _materialCache["default"] = Object.Instantiate(_textureMaterialPrefab);
         }
     }
 }

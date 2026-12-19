@@ -33,6 +33,11 @@ namespace Assets.Scripts.System
             NptDocument document = NptParser.Read(NotepadFilename);
             Objectives = document.Objectives;
             Failures = document.Failures;
+            Reset();
+        }
+
+        public static void Reset()
+        {
             Ended = false;
             Succeeded = false;
             ResultText = null;

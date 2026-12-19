@@ -43,6 +43,13 @@ namespace Assets.Scripts
                 gameObject.AddComponent<DebugTimeControl>();
             }
 
+            MissionFlow missionFlow = GetComponent<MissionFlow>();
+            if (missionFlow == null)
+            {
+                missionFlow = gameObject.AddComponent<MissionFlow>();
+            }
+
+            yield return missionFlow.PlayIntro(MissionFile);
             yield return LevelLoader.Instance.LoadLevel(MissionFile);
             
             if (MissionFile.ToLower().StartsWith("m"))

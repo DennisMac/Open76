@@ -158,6 +158,11 @@ namespace Assets.Scripts
                 yield break;
             }
 
+            if (_videoFileHandle == IntPtr.Zero || _outputTexture == null)
+            {
+                yield break;
+            }
+
             float inverseAspectRatio = (float)_height / _width;
             OutputImage.rectTransform.sizeDelta = new Vector2(inverseAspectRatio * Screen.width * -0.5f, 0f);
             OutputImage.texture = _outputTexture;
@@ -191,7 +196,7 @@ namespace Assets.Scripts
                     _videoTimer -= _secondsPerFrame;
                 }
 
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0))
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0))
                 {
                     Cleanup();
                     yield return null;

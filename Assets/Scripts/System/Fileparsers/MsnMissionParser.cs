@@ -86,6 +86,8 @@ namespace Assets.Scripts.System.Fileparsers
             public string SurfaceTextureFilePath { get; set; }
             public string LevelMapFilePath { get; set; }
             public string HzdFilePath { get; set; }
+            public string IntroMovie { get; set; }
+            public string OutroMovie { get; set; }
             public List<Ldef> StringObjects { get; set; }
             public List<Road> Roads { get; set; }
             public Vector2 Middle { get; set; }
@@ -108,7 +110,9 @@ namespace Assets.Scripts.System.Fileparsers
                 using (Bwd2Reader wdef = new Bwd2Reader(msn))
                 {
                     wdef.FindNext("WRLD");
-                    wdef.Position += 30;
+                    wdef.Position += 4;
+                    mdef.IntroMovie = CleanMovieName(wdef.ReadCString(13));
+                    mdef.OutroMovie = CleanMovieName(wdef.ReadCString(13));
                     mdef.PaletteFilePath = wdef.ReadCString(13);
                     mdef.LumaTableFilePath = wdef.ReadCString(13);
                     mdef.XlucencyTableFilePath = wdef.ReadCString(13);
@@ -452,6 +456,34 @@ namespace Assets.Scripts.System.Fileparsers
                 }
             }
             return mdef;
+        }
+
+        public static void ReadMovies(string filename, out string introMovie, out string outroMovie)
+        {
+            introMovie = null;
+            outroMovie = null;
+            using (Bwd2Reader msn = new Bwd2Reader(filename))
+            {
+                msn.FindNext("WDEF");
+                using (Bwd2Reader wdef = new Bwd2Reader(msn))
+                {
+                    wdef.FindNext("WRLD");
+                    wdef.Position += 4;
+                    introMovie = CleanMovieName(wdef.ReadCString(13));
+                    outroMovie = CleanMovieName(wdef.ReadCString(13));
+                }
+            }
+        }
+
+        private static string CleanMovieName(string movieName)
+        {
+            if (string.IsNullOrEmpty(movieName))
+            {
+                return null;
+            }
+
+            string trimmed = movieName.Trim();
+            return trimmed.Length == 0 ? null : trimmed;
         }
 
         private static TerrainData CreateTerrainData()

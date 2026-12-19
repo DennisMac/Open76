@@ -1,6 +1,4 @@
-﻿using Assets.Scripts.Camera;
-using Assets.Scripts.System;
-using UnityEngine;
+﻿using Assets.Scripts.System;
 using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.Menus
@@ -34,14 +32,8 @@ namespace Assets.Scripts.Menus
 
         private void AbortMission()
         {
-            GameplayTime.Reset();
+            MissionFlow.LeaveLevel();
             Game.Instance.LevelName = null;
-
-            CameraManager.Instance.Destroy();
-            RoadManager.Reset();
-            SpriteManager.Reset();
-            EntityManager.Instance.Clear();
-
             SceneManager.LoadScene("MainMenu");
         }
     }

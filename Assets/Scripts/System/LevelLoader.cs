@@ -306,6 +306,12 @@ namespace Assets.Scripts.System
             }
 
             MissionHud.Ensure();
+
+            MissionFlow missionFlow = Object.FindFirstObjectByType<MissionFlow>();
+            if (missionFlow != null)
+            {
+                missionFlow.NotifyMissionLoaded(msnFilename, mdef.OutroMovie);
+            }
         }
 
         public static void SnapCarToGround(GameObject carObject)
