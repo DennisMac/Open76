@@ -12,6 +12,13 @@ namespace Assets.Scripts.System
         private const int FireworksPhaseVar = 26;
         private const int FightStartedVar = 29;
         private const int IntroCameraDoneVar = 30;
+        private const uint CameraMachineStart = 2180;
+        private const uint IntroDriveMachineStart = 2316;
+        private const uint IntroFollowMachineStart = 2475;
+        private const uint TaurusMachineStart = 3310;
+        private const uint TaurusFireworksWait = 3452;
+        private const uint TaurusAfterFireworks = 3595;
+        private const uint TaurusDinerArrival = 3743;
         private const float HoldSeconds = 2f;
 
         private static float _holdUntil = -1f;
@@ -79,6 +86,7 @@ namespace Assets.Scripts.System
         private static string SkipFollowToFireworks(FSM fsm)
         {
             EndIntro();
+            HaltIntroMachines(fsm);
             SetVar(fsm, IntroDoneVar, 1);
             SetVar(fsm, IntroCameraDoneVar, 1);
             SetVar(fsm, FireworksPhaseVar, 1);
@@ -94,8 +102,11 @@ namespace Assets.Scripts.System
             Vector3 playerPosition = taurusPosition - (rotation * Vector3.forward * 14f);
             playerPosition.y = Utils.GroundHeightAtPoint(playerPosition.x, playerPosition.z) + 0.4f;
 
-            PlaceCar(GetCar(fsm, 2), taurusPosition, rotation);
+            Car taurus = GetCar(fsm, 2);
+            PlaceCar(taurus, taurusPosition, rotation);
             PlaceCar(GetCar(fsm, 1), playerPosition, rotation);
+            SendTaurusAlong(taurus, fireworksPath, true);
+            JumpMachine(fsm, TaurusMachineStart, TaurusFireworksWait);
             BeginHold(playerPosition, taurusPosition, rotation);
 
             MissionObjectives.Reveal(1);
@@ -107,13 +118,20 @@ namespace Assets.Scripts.System
         private static string SkipFireworks(FSM fsm)
         {
             _holdUntil = -1f;
+            HaltIntroMachines(fsm);
             WorldEntity fireworks = GetEntity(fsm, 7);
             if (fireworks != null && fireworks.Alive)
             {
                 fireworks.ApplyDamage(DamageType.Projectile, Vector3.up, 1000);
             }
 
+            SetVar(fsm, FireworksPhaseVar, 2);
+            FSMPath dinerPath = FindPath(fsm, "torise");
+            SendTaurusAlong(GetCar(fsm, 2), dinerPath, false);
+            JumpMachine(fsm, TaurusMachineStart, TaurusAfterFireworks);
+
             MissionObjectives.Succeed(2);
+            MissionObjectives.Reveal(3);
             return "Fireworks shack destroyed";
         }
 
@@ -133,11 +151,19 @@ namespace Assets.Scripts.System
             taurusPosition.y = Utils.GroundHeightAtPoint(taurusPosition.x, taurusPosition.z) + 0.4f;
             playerPosition.y = Utils.GroundHeightAtPoint(playerPosition.x, playerPosition.z) + 0.4f;
 
-            PlaceCar(GetCar(fsm, 2), taurusPosition, rotation);
+            HaltIntroMachines(fsm);
+            Car taurus = GetCar(fsm, 2);
+            PlaceCar(taurus, taurusPosition, rotation);
             PlaceCar(GetCar(fsm, 1), playerPosition, rotation);
+            FSMPath dinerPath = FindPath(fsm, "torise");
+            SendTaurusAlong(taurus, dinerPath, true);
+            SetVar(fsm, FireworksPhaseVar, 2);
             SetVar(fsm, FightStartedVar, 1);
+            JumpMachine(fsm, TaurusMachineStart, TaurusDinerArrival);
             MissionObjectives.Reveal(3);
             KillOneEnemy(fsm);
+            MissionObjectives.Succeed(3);
+            MissionObjectives.Reveal(4);
             return "Skipped to the diner fight";
         }
 
@@ -156,6 +182,69 @@ namespace Assets.Scripts.System
             }
 
             return killed > 0 ? "Remaining enemies destroyed" : "No enemies left";
+        }
+
+        private static void HaltIntroMachines(FSM fsm)
+        {
+            HaltMachine(fsm, CameraMachineStart);
+            HaltMachine(fsm, IntroDriveMachineStart);
+            HaltMachine(fsm, IntroFollowMachineStart);
+        }
+
+        private static void HaltMachine(FSM fsm, uint startAddress)
+        {
+            StackMachine machine = FindMachine(fsm, startAddress);
+            if (machine != null)
+            {
+                machine.Halted = true;
+            }
+        }
+
+        private static void JumpMachine(FSM fsm, uint startAddress, uint instruction)
+        {
+            StackMachine machine = FindMachine(fsm, startAddress);
+            if (machine == null)
+            {
+                return;
+            }
+
+            machine.Halted = false;
+            machine.IP = instruction;
+            machine.ResultReg = 0;
+            if (machine.ArgumentQueue != null)
+            {
+                machine.ArgumentQueue.Clear();
+            }
+        }
+
+        private static StackMachine FindMachine(FSM fsm, uint startAddress)
+        {
+            if (fsm.StackMachines == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < fsm.StackMachines.Length; i++)
+            {
+                StackMachine machine = fsm.StackMachines[i];
+                if (machine != null && machine.StartAddress == startAddress)
+                {
+                    return machine;
+                }
+            }
+
+            return null;
+        }
+
+        private static void SendTaurusAlong(Car taurus, FSMPath path, bool arrived)
+        {
+            if (taurus == null || path == null)
+            {
+                return;
+            }
+
+            taurus.SetTargetPath(path, 25);
+            taurus.Arrived = arrived;
         }
 
         private static void EndIntro()
